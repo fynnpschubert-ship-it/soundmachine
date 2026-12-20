@@ -1,0 +1,2200 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DIY Trafo-Synthesizer &amp; Akustik-Labor</title>
+  <style>
+    :root {
+      --bg-deep: #070d19;
+      --bg-main: #0f172a;
+      --bg-card: #1e293b;
+      --bg-card-alt: #162032;
+      --border: #334155;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --cyan: #38bdf8;
+      --green: #4ade80;
+      --amber: #fbbf24;
+      --orange: #fb923c;
+      --red: #f87171;
+      --purple: #c084fc;
+      --radius: 14px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background: radial-gradient(circle at top right, #172544 0%, var(--bg-main) 55%, var(--bg-deep) 100%);
+      color: var(--text-main);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Top-Navigation */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 0.7rem 1rem;
+    }
+    .topbar-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-weight: 800;
+      font-size: 1.08rem;
+      color: var(--cyan);
+    }
+    .station-pill {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--green);
+      background: rgba(74, 222, 128, 0.12);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      padding: 0.22rem 0.75rem;
+      border-radius: 999px;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.5rem;
+    }
+    .tab-btn {
+      background: var(--bg-card-alt);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.62rem 0.5rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.18s;
+      touch-action: manipulation;
+    }
+    .tab-btn:hover { color: var(--text-main); border-color: var(--cyan); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(74, 222, 128, 0.14));
+      color: var(--text-main);
+      border-color: var(--cyan);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
+    }
+
+    /* Hauptbereich & Stationen */
+    .container {
+      max-width: 1080px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.4rem 1rem 1rem;
+      flex: 1;
+    }
+    .station-page { display: none; }
+    .station-page.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.22rem 0.72rem;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      margin-bottom: 0.65rem;
+    }
+    h1 {
+      font-size: clamp(1.48rem, 3.6vw, 2.2rem);
+      line-height: 1.2;
+      margin-bottom: 0.7rem;
+      background: linear-gradient(135deg, #f8fafc 0%, var(--cyan) 60%, var(--green) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    h2 { font-size: 1.25rem; margin-bottom: 0.75rem; color: var(--text-main); }
+    h3 { font-size: 1.04rem; margin-bottom: 0.45rem; color: var(--cyan); }
+    p { margin-bottom: 0.8rem; color: #cbd5e1; }
+    code, pre {
+      font-family: var(--font-mono);
+      background: var(--bg-deep);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    code { padding: 0.1rem 0.35rem; font-size: 0.88em; color: var(--cyan); }
+    pre { padding: 0.85rem 1rem; font-size: 0.85rem; overflow-x: auto; color: var(--green); margin: 0.75rem 0; }
+
+    /* Karten & Boxen */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
+      margin-bottom: 1.2rem;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.1rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.9rem; }
+
+    .warn-box {
+      background: rgba(248, 113, 113, 0.11);
+      border: 2px solid var(--red);
+      border-radius: var(--radius);
+      padding: 1.05rem 1.2rem;
+      margin-bottom: 1.2rem;
+    }
+    .warn-box h3 { color: var(--red); margin-bottom: 0.4rem; }
+    .warn-box ul { margin-left: 1.2rem; color: #fecaca; font-size: 0.92rem; }
+    .warn-box li { margin-bottom: 0.3rem; }
+
+    .info-box {
+      background: rgba(56, 189, 248, 0.08);
+      border-left: 4px solid var(--cyan);
+      border-radius: 0 var(--radius) var(--radius) 0;
+      padding: 0.85rem 1rem;
+      margin: 0.75rem 0;
+    }
+    .tip-box {
+      background: rgba(251, 191, 36, 0.09);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: var(--radius);
+      padding: 0.95rem 1.1rem;
+      margin-top: 0.85rem;
+    }
+    .tip-box h3 { color: var(--amber); }
+
+    /* Checkliste & Schritte */
+    .checklist { list-style: none; display: grid; gap: 0.45rem; }
+    .checklist label {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+      padding: 0.55rem 0.75rem;
+      border-radius: 10px;
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-size: 0.9rem;
+      user-select: none;
+    }
+    .checklist label:hover { border-color: var(--cyan); }
+    .checklist input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--green);
+      flex-shrink: 0;
+    }
+    .checklist input:checked + span { text-decoration: line-through; color: var(--text-muted); }
+    .progress-wrap {
+      margin-top: 0.8rem;
+      height: 10px;
+      background: var(--bg-deep);
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      transition: width 0.25s;
+    }
+
+    .steps-list { list-style: none; counter-reset: st; display: grid; gap: 0.65rem; }
+    .steps-list li {
+      counter-increment: st;
+      position: relative;
+      padding: 0.75rem 0.9rem 0.75rem 2.95rem;
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.9rem;
+    }
+    .steps-list li::before {
+      content: counter(st);
+      position: absolute;
+      left: 0.75rem;
+      top: 0.8rem;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--cyan);
+      color: #070d19;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.82rem;
+    }
+
+    /* Controls, Buttons, Slider */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.85rem 0.95rem;
+      background: var(--bg-deep);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-top: 0.85rem;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.6rem 0.95rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: 0.18s;
+      touch-action: manipulation;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--cyan); transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary { background: var(--cyan); color: #070d19; border-color: var(--cyan); }
+    .btn-active { background: var(--green); color: #070d19; border-color: var(--green); box-shadow: 0 0 12px rgba(74, 222, 128, 0.35); }
+    .btn-amber { background: var(--amber); color: #070d19; border-color: var(--amber); }
+    .btn-cyan-on { background: var(--cyan); color: #070d19; border-color: var(--cyan); box-shadow: 0 0 12px rgba(56, 189, 248, 0.4); }
+
+    .slider-group { display: flex; flex-direction: column; gap: 0.2rem; min-width: 165px; flex: 1; }
+    .slider-group label {
+      font-size: 0.81rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+    }
+    .slider-group label span { color: var(--cyan); font-family: var(--font-mono); }
+    input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+
+    .status-pill {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 0.32rem 0.75rem;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    /* SVG & Canvas */
+    .svg-wrap {
+      background: var(--bg-deep);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.6rem;
+      overflow-x: auto;
+    }
+    .schematic-svg { width: 100%; min-width: 650px; height: auto; display: block; }
+    .canvas-box {
+      width: 100%;
+      background: var(--bg-deep);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .canvas-box canvas { display: block; width: 100%; height: auto; }
+
+    /* Station 2 Phasen */
+    .phases-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.8rem;
+      margin-top: 0.9rem;
+    }
+    .phase-card {
+      background: var(--bg-card-alt);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 0.9rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .phase-card.active { border-color: var(--green); background: rgba(74, 222, 128, 0.08); }
+    .phase-tag { font-family: var(--font-mono); font-size: 0.76rem; font-weight: 700; color: var(--cyan); margin-bottom: 0.25rem; }
+    .phase-card.active .phase-tag { color: var(--green); }
+
+    /* Station 3 Modus-Buttons, Experimente, Energie-Kette, Quiz */
+    .spk-mode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 0.6rem;
+      margin-top: 0.85rem;
+    }
+    .mode-btn {
+      padding: 0.7rem 0.8rem;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: var(--bg-card-alt);
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: 0.18s;
+      touch-action: manipulation;
+    }
+    .mode-btn:hover { color: var(--text-main); border-color: var(--cyan); }
+    .mode-btn.active {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--text-main);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
+    }
+    .mode-btn.active-plus {
+      border-color: var(--green);
+      background: rgba(74, 222, 128, 0.16);
+      color: var(--green);
+      box-shadow: 0 0 14px rgba(74, 222, 128, 0.25);
+    }
+    .mode-btn.active-minus {
+      border-color: var(--orange);
+      background: rgba(251, 146, 60, 0.16);
+      color: var(--orange);
+      box-shadow: 0 0 14px rgba(251, 146, 60, 0.25);
+    }
+    .mode-btn.active-off {
+      border-color: var(--text-muted);
+      background: rgba(148, 163, 184, 0.16);
+      color: var(--text-main);
+    }
+
+    .exp-card {
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.95rem;
+    }
+    .exp-card h4 { color: var(--amber); margin-bottom: 0.35rem; font-size: 0.96rem; }
+
+    .energy-chain {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      margin: 0.7rem 0;
+    }
+    .energy-step {
+      background: var(--bg-deep);
+      border: 1px solid var(--cyan);
+      border-radius: 10px;
+      padding: 0.48rem 0.72rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-align: center;
+    }
+    .energy-arrow { color: var(--green); font-weight: 900; }
+
+    .quiz-item {
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.9rem;
+      margin-bottom: 0.8rem;
+    }
+    .quiz-q { font-weight: 700; color: var(--text-main); margin-bottom: 0.5rem; font-size: 0.92rem; }
+    .quiz-options { display: grid; gap: 0.4rem; }
+    .quiz-opt {
+      text-align: left;
+      padding: 0.52rem 0.8rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: #cbd5e1;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .quiz-opt:hover:not(:disabled) { border-color: var(--cyan); color: var(--text-main); }
+    .quiz-opt.correct { background: rgba(74, 222, 128, 0.18); border-color: var(--green); color: var(--green); font-weight: 700; }
+    .quiz-opt.wrong { background: rgba(248, 113, 113, 0.18); border-color: var(--red); color: var(--red); }
+    .quiz-fb { margin-top: 0.4rem; font-size: 0.84rem; font-weight: 600; min-height: 1.1em; }
+
+    /* Station 4 Mini-Oszilloskop */
+    .phy-shell {
+      background: #020617;
+      border: 3px solid var(--border);
+      border-radius: 16px;
+      padding: 0.95rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .phy-shell.frozen { border-color: var(--cyan); box-shadow: 0 0 26px rgba(56, 189, 248, 0.35); }
+    .freeze-badge {
+      display: none;
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--cyan);
+      border: 1px solid var(--cyan);
+      padding: 0.12rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      margin-left: 0.4rem;
+    }
+    .phy-shell.frozen .freeze-badge { display: inline-block; }
+    .raw-badge {
+      display: none;
+      background: rgba(74, 222, 128, 0.16);
+      color: var(--green);
+      border: 1px solid var(--green);
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .phy-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      padding-bottom: 0.6rem;
+      margin-bottom: 0.7rem;
+      border-bottom: 1px solid #1e293b;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+    }
+    .canvas-label {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 0.25rem;
+      display: flex;
+      justify-content: space-between;
+    }
+    .phy-canvas-wrap {
+      width: 100%;
+      background: #070d19;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 0.8rem;
+    }
+    .phy-canvas-wrap canvas { width: 100%; height: auto; display: block; }
+    .phy-metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 0.5rem;
+    }
+    .phy-metric {
+      background: #070d19;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 0.48rem 0.68rem;
+      font-family: var(--font-mono);
+    }
+    .phy-metric-lbl { font-size: 0.69rem; color: var(--text-muted); text-transform: uppercase; }
+    .phy-metric-val { font-size: 1rem; font-weight: 800; color: var(--cyan); }
+    .mic-msg { margin-top: 0.65rem; font-size: 0.85rem; font-family: var(--font-mono); color: var(--amber); min-height: 1.2em; }
+
+    /* Untere Navigation */
+    .bottom-nav {
+      max-width: 1080px;
+      width: 100%;
+      margin: 0 auto 2rem;
+      padding: 0 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+    .bottom-nav .btn { padding: 0.75rem 1.2rem; font-size: 0.92rem; }
+
+    @media (max-width: 720px) {
+      .tabs { grid-template-columns: repeat(2, 1fr); }
+      .bottom-nav { flex-wrap: wrap; }
+      .bottom-nav .btn { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== TOP-NAVIGATION ==================== -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-row">
+        <div class="brand">⚡ DIY Trafo-Synthesizer &amp; Akustik-Labor</div>
+        <div class="station-pill" id="stationIndicator">Station 1 von 4</div>
+      </div>
+      <nav class="tabs" aria-label="Stationen">
+        <button class="tab-btn active" data-station="1" type="button" onclick="window.showStation(1)">1. Bauplan &amp; Schaltplan</button>
+        <button class="tab-btn" data-station="2" type="button" onclick="window.showStation(2)">2. Sperrschwinger</button>
+        <button class="tab-btn" data-station="3" type="button" onclick="window.showStation(3)">3. Lautsprecher (WSP L235)</button>
+        <button class="tab-btn" data-station="4" type="button" onclick="window.showStation(4)">4. Oszilloskop</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ==================== STATION 1: BAUPLAN & SCHALTPLAN ==================== -->
+    <section class="station-page active" id="station-1">
+      <span class="badge">Station 1 &bull; Hardware-Setup &amp; Schaltplan</span>
+      <h1>1. Bauplan &amp; Schaltplan</h1>
+      <p>
+        Baue deinen eigenen Synthesizer aus einem alten Trafo – ganz ohne Mikrocontroller! Alle Werte sind abgestimmt auf dein
+        <strong>4,5-V-Batteriepack (3&times; AAA in Serie)</strong>, den
+        <strong>Weiss Elektrotechnik Printtrafo BV 85/317 (Typ 30/12,5; 1,5 VA)</strong>, dein
+        <strong>B10K-Potentiometer (10 kΩ linear)</strong> mit <strong>2,2-kΩ-Schutzwiderstand</strong> und deinen
+        <strong>WSP L235 Lautsprecher (4 Ω / max. 35 W)</strong>.
+      </p>
+
+      <div class="warn-box">
+        <h3>⚠️ ACHTUNG: Pin 1 &amp; Pin 5 (230-V-Seite) zwingend dick mit Isolierband abkleben!</h3>
+        <ul>
+          <li><strong>Hochspannungsspitzen:</strong> Ein Transformator arbeitet in beide Richtungen (Übersetzung ca. 1 : 25). Wenn auf der 9-V-Seite schnelle 4,5-V-Impulse geschaltet werden, entstehen an den offenen 230-V-Pins (<code>Pin 1–5</code>) unangenehme Hochspannungsspitzen!</li>
+          <li>Klebe <code>Pin 1</code> und <code>Pin 5</code> vor dem Basteln dick mit Isolierband ab und nutze ausschließlich die beiden 9-V-Spulen (<code>Pin 6–7</code> und <code>Pin 9–10</code>). Niemals an die 230-V-Steckdose anschließen!</li>
+        </ul>
+      </div>
+
+      <!-- INTERAKTIVER SVG-SCHALTPLAN (VERSION 2) -->
+      <div class="card">
+        <h2>Interaktiver, animierter Schaltplan</h2>
+        <p>Schalte die Batterie ein, drehe am B10K-Regler und schalte den Klangfarben-Kondensator zu, um den Stromfluss live zu verfolgen. <span style="color:var(--cyan);">Blau</span> = Hauptstromkreis mit Lautsprecher, <span style="color:var(--green);">Grün</span> = Basis-Steuerung (Rückkopplung und Zeitglied).</p>
+
+        <div class="svg-wrap">
+          <svg class="schematic-svg" viewBox="0 0 880 420" xmlns="http://www.w3.org/2000/svg">
+            <rect width="880" height="420" fill="#070d19" rx="8"/>
+
+            <!-- Hauptstromkreis: + -> Lautsprecher -> Pin 9 -> Pin 10 -> C -> E -> Minus -->
+            <path d="M 80 120 L 80 55 L 725 55 L 725 137" fill="none" stroke="#475569" stroke-width="3"/>
+            <path d="M 725 173 L 725 215 L 490 215 L 490 75 L 440 75 L 440 95" fill="none" stroke="#475569" stroke-width="3"/>
+            <path d="M 440 195 L 440 245 L 555 245 L 555 266" fill="none" stroke="#475569" stroke-width="3"/>
+            <path d="M 555 314 L 555 370 L 80 370 L 80 220" fill="none" stroke="#475569" stroke-width="3"/>
+
+            <!-- Rückkopplung: + -> Pin 6 ... Pin 7 -> 1 uF -> Basis -->
+            <path d="M 270 55 L 270 95" fill="none" stroke="#475569" stroke-width="3"/>
+            <path d="M 270 195 L 270 290 L 305 290" fill="none" stroke="#475569" stroke-width="3"/>
+            <path d="M 325 290 L 530 290" fill="none" stroke="#475569" stroke-width="3"/>
+
+            <!-- Basis-Vorwiderstand: + -> 2,2 kOhm -> Poti -> Basis -->
+            <path d="M 130 55 L 130 320 L 300 320" fill="none" stroke="#475569" stroke-width="3"/>
+            <path d="M 360 320 L 390 320" fill="none" stroke="#475569" stroke-width="3"/>
+            <path d="M 450 320 L 510 320 L 510 290" fill="none" stroke="#475569" stroke-width="3"/>
+
+            <circle cx="130" cy="55" r="4.5" fill="#38bdf8"/>
+            <circle cx="270" cy="55" r="4.5" fill="#38bdf8"/>
+            <circle cx="510" cy="290" r="4.5" fill="#4ade80"/>
+
+            <!-- Optionaler Klangfarben-Kondensator parallel zu Pin 9-10 -->
+            <g id="optCapGroup" opacity="0.28">
+              <circle cx="515" cy="215" r="4" fill="#c084fc"/>
+              <path d="M 515 215 L 515 225" fill="none" stroke="#c084fc" stroke-width="2" stroke-dasharray="4,3"/>
+              <line x1="503" y1="225" x2="527" y2="225" stroke="#c084fc" stroke-width="3"/>
+              <line x1="503" y1="234" x2="527" y2="234" stroke="#c084fc" stroke-width="3"/>
+              <path d="M 515 234 L 515 245" fill="none" stroke="#c084fc" stroke-width="2" stroke-dasharray="4,3"/>
+              <circle cx="515" cy="245" r="4" fill="#c084fc"/>
+              <text x="534" y="233" fill="#c084fc" font-family="monospace" font-size="10.5" font-weight="bold">220 nF (opt.)</text>
+            </g>
+
+            <!-- Animierte Stromfluss-Linien & Punkte -->
+            <g id="currentDots" visibility="hidden">
+              <path id="flowMainLine" d="M 80 120 L 80 55 L 725 55 L 725 215 L 490 215 L 490 75 L 440 75 L 440 245 L 555 245 L 555 370 L 80 370 L 80 220" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="8,10" opacity="0.7"/>
+              <path id="flowBaseLine" d="M 270 55 L 270 290 L 530 290 M 130 55 L 130 320 L 510 320 L 510 290" fill="none" stroke="#4ade80" stroke-width="2.5" stroke-dasharray="6,8" opacity="0.75"/>
+              <circle class="dot-main" r="5" fill="#38bdf8"/>
+              <circle class="dot-main" r="5" fill="#38bdf8"/>
+              <circle class="dot-main" r="5" fill="#38bdf8"/>
+              <circle class="dot-main" r="5" fill="#38bdf8"/>
+              <circle class="dot-base" r="4.5" fill="#4ade80"/>
+              <circle class="dot-base" r="4.5" fill="#4ade80"/>
+              <circle class="dot-spk" r="4.5" fill="#4ade80"/>
+            </g>
+
+            <!-- 4,5 V Batterie -->
+            <g transform="translate(80,170)">
+              <line x1="-22" y1="-15" x2="22" y2="-15" stroke="#f87171" stroke-width="4"/>
+              <line x1="-12" y1="5" x2="12" y2="5" stroke="#94a3b8" stroke-width="5"/>
+              <line x1="0" y1="-50" x2="0" y2="-15" stroke="#475569" stroke-width="3"/>
+              <line x1="0" y1="5" x2="0" y2="50" stroke="#475569" stroke-width="3"/>
+              <text x="-36" y="-20" fill="#f87171" font-family="monospace" font-weight="bold" font-size="16">+</text>
+              <text x="-36" y="20" fill="#94a3b8" font-family="monospace" font-weight="bold" font-size="18">-</text>
+              <text x="-68" y="45" fill="#cbd5e1" font-family="sans-serif" font-size="11" font-weight="bold">3× AAA Serie</text>
+              <text x="-68" y="60" fill="#38bdf8" font-family="monospace" font-size="12" font-weight="bold">4,5 V Pack</text>
+            </g>
+
+            <!-- Weiss Trafo BV 85/317 -->
+            <rect x="160" y="74" width="310" height="140" rx="10" fill="rgba(30,41,59,0.65)" stroke="#334155" stroke-dasharray="6,4" stroke-width="1.5"/>
+            <text x="170" y="90" fill="#94a3b8" font-family="sans-serif" font-size="10.5" font-weight="bold">WEISS BV 85/317 (Typ 30/12,5 &bull; 1,5 VA)</text>
+
+            <!-- Pin 1-5 abgeklebt -->
+            <g transform="translate(192,108)">
+              <path d="M 0 0 C 14 0,14 16,0 16 C 14 16,14 32,0 32 C 14 32,14 48,0 48 C 14 48,14 64,0 64" fill="none" stroke="#64748b" stroke-width="2.5"/>
+              <rect x="-18" y="-4" width="44" height="72" rx="4" fill="rgba(248,113,113,0.22)" stroke="#f87171" stroke-width="1.8"/>
+              <line x1="-18" y1="-4" x2="26" y2="68" stroke="#f87171" stroke-width="2"/>
+              <line x1="26" y1="-4" x2="-18" y2="68" stroke="#f87171" stroke-width="2"/>
+              <text x="-22" y="82" fill="#f87171" font-family="monospace" font-size="9.5" font-weight="bold">⚠️ Pin 1-5</text>
+              <text x="-22" y="94" fill="#f87171" font-family="sans-serif" font-size="9" font-weight="bold">ABKLEBEN!</text>
+            </g>
+
+            <!-- Spule 2 (Pin 6-7, Rückkopplung) -->
+            <g transform="translate(270,95)">
+              <path d="M 0 0 L 0 15 C 16 15,16 32,0 32 C 16 32,16 49,0 49 C 16 49,16 66,0 66 C 16 66,16 83,0 83 L 0 100" fill="none" stroke="#4ade80" stroke-width="3"/>
+              <text x="-38" y="16" fill="#4ade80" font-family="monospace" font-size="10.5" font-weight="bold">Pin 6</text>
+              <text x="-38" y="90" fill="#4ade80" font-family="monospace" font-size="10.5" font-weight="bold">Pin 7</text>
+            </g>
+
+            <!-- Eisenkern + Magnetfeld -->
+            <line x1="340" y1="100" x2="340" y2="186" stroke="#94a3b8" stroke-width="3.5"/>
+            <line x1="352" y1="100" x2="352" y2="186" stroke="#94a3b8" stroke-width="3.5"/>
+            <g id="magField" opacity="0">
+              <ellipse cx="346" cy="143" rx="50" ry="28" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="5,4"/>
+              <ellipse cx="346" cy="143" rx="68" ry="40" fill="none" stroke="#4ade80" stroke-width="1.5" stroke-dasharray="4,5"/>
+            </g>
+
+            <!-- Spule 1 (Pin 9-10, Hauptwicklung) -->
+            <g transform="translate(440,95)">
+              <path d="M 0 0 L 0 15 C -16 15,-16 32,0 32 C -16 32,-16 49,0 49 C -16 49,-16 66,0 66 C -16 66,-16 83,0 83 L 0 100" fill="none" stroke="#38bdf8" stroke-width="3"/>
+              <text x="-46" y="10" fill="#38bdf8" font-family="monospace" font-size="10.5" font-weight="bold">Pin 9</text>
+              <text x="8" y="90" fill="#38bdf8" font-family="monospace" font-size="10.5" font-weight="bold">Pin 10</text>
+            </g>
+
+            <!-- 1 uF Zeitglied-Kondensator an der Basis -->
+            <g transform="translate(305,290)">
+              <line x1="0" y1="-14" x2="0" y2="14" stroke="#fbbf24" stroke-width="3.5"/>
+              <line x1="20" y1="-14" x2="20" y2="14" stroke="#fbbf24" stroke-width="3.5"/>
+              <text x="-14" y="-18" fill="#fbbf24" font-family="monospace" font-size="12" font-weight="bold">+</text>
+              <text x="-4" y="-22" fill="#fbbf24" font-family="monospace" font-size="10.5" font-weight="bold">1 µF</text>
+            </g>
+
+            <!-- 2,2 kOhm Schutzwiderstand -->
+            <g transform="translate(300,310)">
+              <rect x="0" y="0" width="60" height="20" rx="3" fill="#1e293b" stroke="#fbbf24" stroke-width="2.5"/>
+              <text x="6" y="36" fill="#fbbf24" font-family="monospace" font-size="11" font-weight="bold">2,2 kΩ</text>
+            </g>
+
+            <!-- Poti B10K -->
+            <g transform="translate(390,310)">
+              <rect x="0" y="0" width="60" height="20" rx="3" fill="#1e293b" stroke="#c084fc" stroke-width="2.5"/>
+              <line x1="10" y1="26" x2="48" y2="-6" stroke="#c084fc" stroke-width="2.5"/>
+              <polygon points="48,-6 39,-5 45,2" fill="#c084fc"/>
+              <text x="-4" y="38" fill="#c084fc" font-family="monospace" font-size="10.5" font-weight="bold">Poti B10K</text>
+            </g>
+
+            <!-- NPN Transistor -->
+            <g transform="translate(555,290)">
+              <circle id="transistorRing" cx="0" cy="0" r="25" fill="#1e293b" stroke="#94a3b8" stroke-width="2.5"/>
+              <line x1="-10" y1="-12" x2="-10" y2="12" stroke="#f1f5f9" stroke-width="3.5"/>
+              <line x1="-25" y1="0" x2="-10" y2="0" stroke="#f1f5f9" stroke-width="2.5"/>
+              <line x1="-10" y1="-7" x2="8" y2="-19" stroke="#f1f5f9" stroke-width="2.5"/>
+              <line x1="-10" y1="7" x2="8" y2="19" stroke="#f1f5f9" stroke-width="2.5"/>
+              <polygon points="8,19 1,11 -3,17" fill="#f1f5f9"/>
+              <text x="-36" y="-8" fill="#4ade80" font-family="monospace" font-weight="bold" font-size="11.5">B</text>
+              <text x="14" y="-15" fill="#38bdf8" font-family="monospace" font-weight="bold" font-size="11.5">C</text>
+              <text x="14" y="24" fill="#94a3b8" font-family="monospace" font-weight="bold" font-size="11.5">E</text>
+              <text x="32" y="-2" fill="#cbd5e1" font-family="sans-serif" font-size="11" font-weight="bold">NPN (BC337/2N2222)</text>
+              <text id="transistorStateText" x="32" y="15" fill="#94a3b8" font-family="monospace" font-size="11" font-weight="bold">SPERRT</text>
+            </g>
+
+            <!-- WSP L235 in Reihe im Hauptstromkreis -->
+            <g transform="translate(725,155)">
+              <rect x="-9" y="-18" width="18" height="36" rx="2" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+              <polygon id="svgSpeakerCone" points="9,-18 37,-38 37,38 9,18" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/>
+              <g id="svgSoundWaves" opacity="0">
+                <path d="M 49 -16 Q 59 0 49 16" fill="none" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M 61 -26 Q 75 0 61 26" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+              </g>
+              <text x="-112" y="-6" fill="#cbd5e1" font-family="sans-serif" font-size="11" font-weight="bold">WSP L235</text>
+              <text x="-112" y="8" fill="#38bdf8" font-family="monospace" font-size="10">4 Ω, in Reihe</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="controls-bar">
+          <button id="toggleFingerBtn" class="btn btn-primary" type="button">🔋 Batterie: AUS</button>
+          <button id="toggleCapBtn" class="btn" type="button">🎛️ 220 nF (Pin 9–10): AUS</button>
+          <div class="slider-group">
+            <label for="potiSlider">B10K-Regler: <span id="potiVal">4,5 kΩ</span> &bull; Richtwert <span id="estFreqVal" style="color:var(--green);">~240 Hz</span></label>
+            <input type="range" id="potiSlider" min="0" max="10000" step="100" value="4500">
+          </div>
+          <div class="status-pill" id="circuitStatusPill">● Batterie aus</div>
+        </div>
+        <p style="font-size:0.82rem;color:var(--text-muted);margin:0.6rem 0 0;">Die Frequenzanzeige ist nur ein grober Richtwert aus dem RC-Zeitglied (1 µF × (2,2 kΩ + Poti)). Die echte Tonhöhe hängt auch vom Trafo ab – miss sie in Station 4 nach!</p>
+      </div>
+
+      <!-- TEILELISTE & AUFBAU -->
+      <div class="grid-2">
+        <div class="card">
+          <h3>Abhakbare Teileliste</h3>
+          <ul class="checklist" id="partsChecklist">
+            <li><label><input type="checkbox"><span><strong>Printtrafo:</strong> Weiss Elektrotechnik BV 85/317 (Typ 30/12,5; 1,5 VA; Pin 1–5 abgeklebt!)</span></label></li>
+            <li><label><input type="checkbox"><span><strong>Batteriepack:</strong> 4,5 V (3× AAA in Serie)</span></label></li>
+            <li><label><input type="checkbox"><span><strong>Transistor:</strong> NPN (z. B. BC337 oder 2N2222; ein BC547 geht auch, wird aber eher warm)</span></label></li>
+            <li><label><input type="checkbox"><span><strong>Schutzwiderstand:</strong> 2,2 kΩ (Farbcode: Rot–Rot–Rot)</span></label></li>
+            <li><label><input type="checkbox"><span><strong>Potentiometer:</strong> B10K (10 kΩ linear; mittlerer + 1 äußerer Pin in Reihe, dritter frei)</span></label></li>
+            <li><label><input type="checkbox"><span><strong>Zeitglied-Kondensator:</strong> 1 µF Elko an der Basis (+ Richtung Pin 7, − Richtung Basis)</span></label></li>
+            <li><label><input type="checkbox"><span><strong>Optional:</strong> 220 nF Folie/Keramik (ungepolt!) für das Klangfarben-Experiment</span></label></li>
+            <li><label><input type="checkbox"><span><strong>Lautsprecher:</strong> WSP L235 (4 Ω, max. Belastung 35 W)</span></label></li>
+            <li><label><input type="checkbox"><span><strong>Breadboard &amp; Steckkabel</strong></span></label></li>
+          </ul>
+          <div class="progress-wrap"><div class="progress-fill" id="checklistProgress"></div></div>
+          <p id="checklistStatus" style="font-size:0.84rem;margin-top:0.4rem;margin-bottom:0;color:var(--text-muted);">0 von 9 Teilen abgehakt</p>
+        </div>
+
+        <div class="card">
+          <h3>Schritt-für-Schritt-Aufbauanleitung</h3>
+          <ol class="steps-list">
+            <li><strong>Sicherheit zuerst:</strong> Klebe <code>Pin 1</code> und <code>Pin 5</code> (230-V-Seite des Weiss BV 85/317) dick mit Isolierband ab.</li>
+            <li><strong>Hauptstromkreis mit Lautsprecher:</strong> <code>+4,5 V</code> → <strong>WSP L235</strong> → <code>Pin 9</code>. Dann <code>Pin 10</code> → <strong>Kollektor (C)</strong> und <strong>Emitter (E)</strong> → <code>Minus (−)</code>. Wichtig: <code>Pin 9</code> steckt in einer eigenen Reihe und hat <em>keine</em> direkte Verbindung zu +4,5 V – der Strom muss durch den Lautsprecher.</li>
+            <li><strong>Rückkopplung:</strong> <code>+4,5 V</code> → <code>Pin 6</code>. Von <code>Pin 7</code> zum <strong>Plus-Bein</strong> des <code>1-µF</code>-Elkos, sein <strong>Minus-Bein</strong> an die <strong>Basis (B)</strong>.</li>
+            <li><strong>Basis-Vorwiderstand:</strong> <code>+4,5 V</code> → <code>2,2 kΩ</code> → <code>B10K</code>-Poti (mittlerer + ein äußerer Pin) → <strong>Basis (B)</strong>, also an denselben Knoten wie das Minus-Bein des Elkos.</li>
+            <li><strong>Testen &amp; Spielen:</strong> Batterie anschließen und am B10K-Regler drehen – kleinerer Widerstand ergibt einen höheren Ton.</li>
+          </ol>
+          <div class="tip-box">
+            <h3>🔧 Fehlersuche</h3>
+            <p style="font-size:0.88rem;margin-bottom:0.5rem;color:#fde68a;"><strong>Es knackt nur einmal:</strong> Die Wickelrichtung der beiden Spulen ist vertauscht. Tausche die Kabel an <code>Pin 6</code> und <code>Pin 7</code> gegeneinander aus.</p>
+            <p style="font-size:0.88rem;margin-bottom:0.5rem;color:#fde68a;"><strong>Ton bricht beim schnellen Drehen ab:</strong> Bei sehr kleinem Widerstand bleibt der Transistor dauerhaft durchgeschaltet, der Kern sättigt und nichts schwingt mehr. Ein größerer Festwiderstand (2,2–3,3 kΩ statt 1 kΩ) verhindert das. Nicht lange in diesem Zustand lassen – dann fließen dauerhaft 150–200 mA.</p>
+            <p style="font-size:0.88rem;margin-bottom:0;color:#fde68a;"><strong>Ton zu tief oder zu hoch:</strong> Kleinerer Elko an der Basis (z. B. 0,22 µF statt 1 µF) ergibt einen höheren Ton, größerer einen tieferen.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-box">
+        <strong>Ausbaustufe Touch:</strong> Ursprünglich sollte der Finger den Basisstrom liefern. Haut hat aber 100 kΩ bis mehrere MΩ – zu viel, die Schaltung schwingt dann nur knapp oder gar nicht. Besser: Ein zweiter NPN-Transistor (z. B. BC547) schaltet den Basis-Vorwiderstand ein und aus, die beiden Touch-Drähte gehen an <em>seine</em> Basis (plus 1 MΩ von dort nach Minus). Dann ist der Finger nur noch Schalter, und die Tonhöhe kommt sauber vom Poti.
+      </div>
+    </section>
+
+    <!-- ==================== STATION 2: SPERRSCHWINGER ==================== -->
+    <section class="station-page" id="station-2">
+      <span class="badge">Station 2 &bull; Elektronik &amp; Informatik</span>
+      <h1>2. Wie funktioniert der Sperrschwinger?</h1>
+      <p>
+        Deine 3&times; AAA-Batterien liefern nur ruhigen <strong>Gleichstrom</strong>. Der <strong>Sperrschwinger</strong> verwandelt ihn
+        ganz ohne Mikrocontroller in eine blitzschnelle <strong>elektrische Schwingung</strong> – genau wie eine Hardware-<code>while</code>-Schleife:
+      </p>
+      <pre>while (batterie_an) {
+  laden();    // Phase 1 &amp; 2: Basis öffnet -> Strom durch Lautsprecher -> Magnetfeld wächst -> Rückkopplung!
+  sperren();  // Phase 3: Eisenkern gesättigt -> kein Anstieg -> Transistor sperrt!
+  warten();   // Phase 4: Feld kollabiert, 1-µF-Elko hält die Basis zu, bis er sich über Poti entladen hat
+}</pre>
+
+      <div class="card">
+        <h2>Interaktive 4-Phasen-Animation</h2>
+        <div class="canvas-box">
+          <canvas id="phaseCanvas" width="760" height="300"></canvas>
+        </div>
+        <div class="controls-bar">
+          <button id="phasePrevBtn" class="btn" type="button">← Zurück</button>
+          <button class="btn phase-step-btn btn-active" data-step="0" type="button">Phase 1</button>
+          <button class="btn phase-step-btn" data-step="1" type="button">Phase 2</button>
+          <button class="btn phase-step-btn" data-step="2" type="button">Phase 3</button>
+          <button class="btn phase-step-btn" data-step="3" type="button">Phase 4</button>
+          <button id="phaseNextBtn" class="btn" type="button">Weiter →</button>
+          <button id="phasePlayBtn" class="btn btn-primary" type="button">▶ Auto-Play: AUS</button>
+        </div>
+        <div class="phases-grid">
+          <div class="phase-card active" data-phase="0">
+            <div class="phase-tag">PHASE 1</div>
+            <h3>Basis öffnet</h3>
+            <p style="font-size:0.86rem;margin-bottom:0;">Über 2,2 kΩ und Poti fließt ein kleiner Strom zur Basis (B) → Transistor beginnt zu leiten.</p>
+          </div>
+          <div class="phase-card" data-phase="1">
+            <div class="phase-tag">PHASE 2</div>
+            <h3>Rückkopplung</h3>
+            <p style="font-size:0.86rem;margin-bottom:0;">Strom fließt durch Lautsprecher und Spule 1 (Pin 9–10), die Membran wird ausgelenkt. Das wachsende Magnetfeld induziert in Spule 2 (Pin 6–7) noch mehr Basisstrom!</p>
+          </div>
+          <div class="phase-card" data-phase="2">
+            <div class="phase-tag">PHASE 3</div>
+            <h3>Kern gesättigt</h3>
+            <p style="font-size:0.86rem;margin-bottom:0;">Eisenkern ist magnetisch voll → keine Feldänderung → Basisstrom bricht ab → Transistor sperrt!</p>
+          </div>
+          <div class="phase-card" data-phase="3">
+            <div class="phase-tag">PHASE 4</div>
+            <h3>Pause &amp; Neustart</h3>
+            <p style="font-size:0.86rem;margin-bottom:0;">Strom bricht ab → Membran schnellt zurück. Der 1-µF-Elko hält die Basis kurz zu, bis er sich über Poti und Widerstand umgeladen hat → dann neuer Zyklus. Dieses RC-Zeitglied bestimmt die Tonhöhe.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-box">
+        <strong>Elektrische Schwingung &amp; Frequenz (Hz):</strong> Ein kompletter Durchlauf (Phase 1 bis 4) ist eine <strong>Periode (T)</strong>.
+        Die Anzahl der Durchläufe pro Sekunde nennt man <strong>Frequenz (f = 1 / T)</strong> in <strong>Hertz (Hz)</strong>.
+        Beispiel: <code>440 Hz</code> bedeutet 440 Impulse pro Sekunde – je höher die Frequenz, desto höher der Ton!
+        Weil jeder Durchlauf ein kurzer, spitzer Impuls ist und keine sanfte Welle, enthält der Ton viele <strong>Obertöne</strong> (2×, 3×, 4× … die Grundfrequenz). Das siehst du in Station 4 im Spektrum.
+      </div>
+    </section>
+
+    <!-- ==================== STATION 3: LAUTSPRECHER (WSP L235) ==================== -->
+    <section class="station-page" id="station-3">
+      <span class="badge">Station 3 &bull; Akustik &amp; Elektromagnetismus</span>
+      <h1>3. Wie funktioniert der Lautsprecher (WSP L235)?</h1>
+      <p>
+        Im <strong>WSP L235 (4 Ω / max. 35 W)</strong> sitzt eine bewegliche <strong>Schwingspule</strong> im Magnetfeld eines starken
+        <strong>Permanentmagneten (Nordpol rot / Südpol blau)</strong>. Fließt Strom durch die Spule, wird sie selbst zum Elektromagneten –
+        und je nach Stromrichtung abgestoßen oder angezogen. Die angeklebte Membran drückt die Luft zusammen und erzeugt <strong>Schallwellen</strong>!
+      </p>
+
+      <div class="card">
+        <h2>Querschnitts-Simulation &amp; Schallwellen (WSP L235)</h2>
+        <div class="canvas-box">
+          <canvas id="spk-canvas" width="760" height="320"></canvas>
+        </div>
+
+        <!-- 4 MODUS-BUTTONS DIREKT UNTER DEM CANVAS -->
+        <div class="spk-mode-grid">
+          <button id="spkModeOff" class="mode-btn" type="button">⏹️ Aus (0 V)</button>
+          <button id="spkModeDcPlus" class="mode-btn" type="button">➕ Strom + (+4,5 V DC)</button>
+          <button id="spkModeDcMinus" class="mode-btn" type="button">➖ Strom − (−4,5 V DC)</button>
+          <button id="spkModeAc" class="mode-btn active" type="button">🌊 Wechselstrom (AC / Ton)</button>
+        </div>
+
+        <!-- FREQUENZ-SLIDER & WEB-AUDIO TESTTON -->
+        <div class="controls-bar">
+          <div class="slider-group">
+            <label for="spkFreqSlider">Frequenz (Wechselstrom): <span id="spkFreqVal">220 Hz</span></label>
+            <input type="range" id="spkFreqSlider" min="50" max="800" value="220">
+          </div>
+          <button id="spkAudioBtn" class="btn btn-primary" type="button">🔇 Testton (Web-Audio): AUS</button>
+        </div>
+
+        <!-- DYNAMISCHE LIVE-ERKLÄRUNGSBOX -->
+        <div class="info-box" id="spkModeExplain" style="margin-bottom:0;font-size:0.92rem;">
+          <strong>Wechselstrom (AC / Ton):</strong> Der Strom wechselt blitzschnell zwischen + und −. Die Schwingspule kehrt ständig ihre Magnetpole um, sodass die Membran rhythmisch vor- und zurückschwingt und sichtbare Luftdruck-Schallwellen (Verdichtungen &amp; Verdünnungen) nach rechts aussendet.
+        </div>
+      </div>
+
+      <!-- 3 MEMBRAN-EXPERIMENTE -->
+      <div class="card">
+        <h2>🧪 Die 3 Membran-Experimente mit deinem WSP L235</h2>
+        <div class="grid-3">
+          <div class="exp-card">
+            <h4>1. Klangfarbe mit 220 nF</h4>
+            <p style="font-size:0.87rem;margin-bottom:0;">Stecke einen ungepolten <code>220-nF</code>-Kondensator parallel zu <code>Pin 9–10</code>. Mit der Spule bildet er einen Schwingkreis: Der Ton wird weicher, im Spektrum (Station 4) werden die Obertöne schwächer. Zum Vergleichen per Steckbrücke zu- und abschalten!</p>
+          </div>
+          <div class="exp-card">
+            <h4>2. Papierschnipsel- &amp; Reiskorn-Trick</h4>
+            <p style="font-size:0.87rem;margin-bottom:0;">Lege den WSP L235 mit der Membran nach oben auf den Tisch und streue 3–4 Reiskörner oder winzige Papierschnipsel hinein. Bei Ton fangen sie an zu tanzen!</p>
+          </div>
+          <div class="exp-card">
+            <h4>3. 4,5-V-Gleichstrom-Sprung</h4>
+            <p style="font-size:0.87rem;margin-bottom:0;">Tippe die Lautsprecherkabel ganz kurz (<strong>&lt; 0,5 s</strong>) direkt an dein 4,5-V-Batteriepack: Die Membran springt nach vorne – umgepolt zieht sie sich nach hinten!</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ENERGIE-KETTE & MINI-QUIZ -->
+      <div class="grid-2">
+        <div class="card">
+          <h3>Energie-Umwandlungskette</h3>
+          <div class="energy-chain">
+            <div class="energy-step">🔋 Chemisch<br><span style="font-size:0.72rem;color:var(--text-muted);">3× AAA</span></div>
+            <div class="energy-arrow">→</div>
+            <div class="energy-step">⚡ Elektrisch<br><span style="font-size:0.72rem;color:var(--text-muted);">Impulse</span></div>
+            <div class="energy-arrow">→</div>
+            <div class="energy-step">🧲 Magnetisch<br><span style="font-size:0.72rem;color:var(--text-muted);">Spule</span></div>
+            <div class="energy-arrow">→</div>
+            <div class="energy-step">🔊 Mechanisch<br><span style="font-size:0.72rem;color:var(--text-muted);">Membran</span></div>
+            <div class="energy-arrow">→</div>
+            <div class="energy-step">🌊 Akustisch<br><span style="font-size:0.72rem;color:var(--text-muted);">Schallwelle</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.65rem;">
+            <h3 style="margin-bottom:0;">🧠 Mini-Quiz (4 Fragen)</h3>
+            <span class="station-pill" id="quizScoreText">Punkte: 0 / 4</span>
+          </div>
+          <div class="quiz-item" data-correct="1" data-explain="Richtig! Gleichstrom bewegt die Membran nur einmalig nach vorne oder hinten ('Plopp').">
+            <div class="quiz-q">1. Was passiert beim kurzen 4,5-V-Gleichstromtest?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" data-idx="0" type="button">A) Ein dauerhafter Pfeifton entsteht.</button>
+              <button class="quiz-opt" data-idx="1" type="button">B) Die Membran springt einmal vor oder zurück („Plopp“).</button>
+              <button class="quiz-opt" data-idx="2" type="button">C) Nichts, weil der Lautsprecher 35 W braucht.</button>
+            </div>
+            <div class="quiz-fb"></div>
+          </div>
+          <div class="quiz-item" data-correct="2" data-explain="Genau! Der Elko an der Basis lädt sich über Poti und Widerstand um – je kleiner R oder C, desto schneller der nächste Zyklus und desto höher der Ton.">
+            <div class="quiz-q">2. Was bestimmt beim Sperrschwinger die Tonhöhe?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" data-idx="0" type="button">A) Nur die Größe des Lautsprechers.</button>
+              <button class="quiz-opt" data-idx="1" type="button">B) Nur die Spannung der Batterien.</button>
+              <button class="quiz-opt" data-idx="2" type="button">C) Das RC-Zeitglied: 1-µF-Elko an der Basis plus Widerstand und Poti.</button>
+            </div>
+            <div class="quiz-fb"></div>
+          </div>
+          <div class="quiz-item" data-correct="0" data-explain="Top! Die Luftteilchen schwingen nur lokal hin und her – nur die Druckwelle wandert weiter.">
+            <div class="quiz-q">3. Fliegen die Luftteilchen vom Lautsprecher bis ins Ohr?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" data-idx="0" type="button">A) Nein, sie schwingen nur hin &amp; her – die Druckwelle wandert.</button>
+              <button class="quiz-opt" data-idx="1" type="button">B) Ja, wie ein Ventilator.</button>
+              <button class="quiz-opt" data-idx="2" type="button">C) Schall braucht gar keine Luft.</button>
+            </div>
+            <div class="quiz-fb"></div>
+          </div>
+          <div class="quiz-item" data-correct="1" data-explain="Richtig! Der Ton besteht aus Grundton plus Obertönen (2×, 3×, 4× …). Das Handy-Mikrofon nimmt tiefe Töne schwach auf, deshalb ist ein Oberton im Spektrum oft am lautesten." style="margin-bottom:0;">
+            <div class="quiz-q">4. Das Spektrum zeigt den höchsten Balken bei 2220 Hz, du hörst aber etwa 740 Hz. Warum?</div>
+            <div class="quiz-options">
+              <button class="quiz-opt" data-idx="0" type="button">A) Das Mikrofon ist kaputt.</button>
+              <button class="quiz-opt" data-idx="1" type="button">B) 2220 Hz ist der 3. Oberton (3 × 740 Hz) – das Ohr hört den Grundton.</button>
+              <button class="quiz-opt" data-idx="2" type="button">C) Der Schall wird in der Luft schneller.</button>
+            </div>
+            <div class="quiz-fb"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STATION 4: OSZILLOSKOP ==================== -->
+    <section class="station-page" id="station-4">
+      <span class="badge">Station 4 &bull; Mikrofon, Abtastung &amp; FFT</span>
+      <h1>4. Mini-Oszilloskop</h1>
+      <p>
+        Dein Mikrofon arbeitet wie ein umgekehrter Lautsprecher: Luftdruckschwankungen erzeugen winzige Spannungen, die der Browser
+        44.100-mal pro Sekunde abtastet. Das <strong>Oszilloskop (oben)</strong> zeigt den Zeitverlauf, das <strong>FFT-Spektrum (unten)</strong>
+        zerlegt den Klang in Grundton und Obertöne.
+      </p>
+      <div class="info-box">
+        <strong>Grundton vs. lautester Balken:</strong> Der Sperrschwinger erzeugt spitze Impulse. Im Spektrum siehst du deshalb einen <em>Kamm</em> aus gleich weit entfernten Balken: Grundton f, dann 2f, 3f, 4f … Der lauteste Balken ist oft ein Oberton, weil Handy-Mikrofone tiefe Töne schwach aufnehmen.
+        Die Kachel <strong>Grundton</strong> sucht deshalb per <em>Autokorrelation</em> nach der Zeit, nach der sich die Kurve wiederholt – das entspricht dem, was dein Ohr hört. Die gestrichelten Linien im Spektrum markieren 1f bis 8f.
+        <br><span style="color:var(--text-muted);font-size:0.86rem;">Tipp: Mikrofon ca. 5 cm vor die Membran halten. Je höher der Pegel, desto ruhiger die Messung.</span>
+      </div>
+
+      <div class="card">
+        <div class="phy-shell" id="phyShell">
+          <div class="phy-top">
+            <span style="color:var(--amber);font-weight:800;">
+              📱 Mini-Oszilloskop
+              <span class="freeze-badge" id="freezeBadge">❄️ EINGEFROREN</span>
+            </span>
+            <span class="raw-badge" id="rawBadge">Rohsignal aktiv – Rauschunterdrückung aus</span>
+            <span id="phyReadout" style="color:var(--green);">Simulation &bull; 440 Hz</span>
+          </div>
+
+          <div class="canvas-label">
+            <span>📈 Oszilloskop (Zeitverlauf)</span>
+            <span id="scopeScaleLabel">Auto-Scale: AN (bis ×100)</span>
+          </div>
+          <div class="phy-canvas-wrap">
+            <canvas id="scopeCanvas" width="760" height="230"></canvas>
+          </div>
+
+          <div class="canvas-label">
+            <span>📊 FFT-Frequenzspektrum (0 – 4000 Hz)</span>
+            <span>Grundton &amp; Obertöne</span>
+          </div>
+          <div class="phy-canvas-wrap" style="margin-bottom:0.8rem;">
+            <canvas id="fftCanvas" width="760" height="170"></canvas>
+          </div>
+
+          <!-- 4 LIVE-MESSWERT-KACHELN -->
+          <div class="phy-metrics">
+            <div class="phy-metric">
+              <div class="phy-metric-lbl">Grundton (Autokorrelation)</div>
+              <div class="phy-metric-val" id="metricFreq" style="color:var(--green);">440 Hz</div>
+            </div>
+            <div class="phy-metric">
+              <div class="phy-metric-lbl">Periodendauer</div>
+              <div class="phy-metric-val" id="metricPeriod">2,27 ms</div>
+            </div>
+            <div class="phy-metric">
+              <div class="phy-metric-lbl">Peak-Pegel</div>
+              <div class="phy-metric-val" id="metricPeak" style="color:var(--amber);">65 %</div>
+            </div>
+            <div class="phy-metric">
+              <div class="phy-metric-lbl">Lautester FFT-Balken</div>
+              <div class="phy-metric-val" id="metricZoom" style="color:var(--purple);">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- HAUPT-STEUERLEISTE -->
+        <div class="controls-bar">
+          <button id="micToggleBtn" class="btn btn-primary" type="button">🎤 Echtes Mikrofon nutzen</button>
+          <button id="autoScaleBtn" class="btn btn-active" type="button">🔍 Auto-Scale (bis ×100): AN</button>
+          <button id="freezeBtn" class="btn" type="button">❄️ Freeze / Einfrieren</button>
+          <button id="triggerBtn" class="btn btn-active" type="button">🎯 Trigger: AN</button>
+        </div>
+
+        <!-- SIMULATIONS-STEUERLEISTE -->
+        <div class="controls-bar" id="simControlsBar">
+          <button class="btn phy-wave-btn" data-wave="sine" type="button">〰️ Sinus</button>
+          <button class="btn phy-wave-btn btn-amber" data-wave="sawtooth" type="button">⚡ Sperrschwinger (Zacken)</button>
+          <button class="btn phy-wave-btn" data-wave="square" type="button">⊓ Rechteck</button>
+          <button class="btn phy-wave-btn" data-wave="guitar" type="button">🎸 E-Gitarre</button>
+          <div class="slider-group">
+            <label for="phyFreqSlider">Simulations-Frequenz: <span id="phyFreqVal">440 Hz</span></label>
+            <input type="range" id="phyFreqSlider" min="80" max="1500" value="440">
+          </div>
+          <div class="slider-group">
+            <label for="phyVolSlider">Pegel: <span id="phyVolVal">65 %</span></label>
+            <input type="range" id="phyVolSlider" min="5" max="100" value="65">
+          </div>
+        </div>
+
+        <div class="mic-msg" id="micStatusMsg"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- UNTERE NAVIGATION -->
+  <div class="bottom-nav">
+    <button id="btn-prev" class="btn" type="button" disabled onclick="window.showStation(window.currentStation - 1)">← Zurück</button>
+    <button id="btn-next" class="btn btn-primary" type="button" onclick="window.showStation(window.currentStation + 1)">Weiter →</button>
+  </div>
+
+  <!-- =======================================================================
+       SCRIPT 1: ISOLIERTE 4-STATIONEN-NAVIGATION (KEINE ABHÄNGIGKEITEN!)
+       ======================================================================= -->
+  <script>
+    window.currentStation = 1;
+    window.showStation = function (index) {
+      var target = parseInt(index, 10);
+      if (isNaN(target) || target < 1) target = 1;
+      if (target > 4) target = 4;
+      window.currentStation = target;
+
+      var pages = document.querySelectorAll('.station-page');
+      for (var i = 0; i < pages.length; i++) {
+        pages[i].classList.toggle('active', pages[i].id === 'station-' + target);
+      }
+      var tabs = document.querySelectorAll('.tab-btn');
+      for (var j = 0; j < tabs.length; j++) {
+        tabs[j].classList.toggle('active', parseInt(tabs[j].getAttribute('data-station'), 10) === target);
+      }
+      var ind = document.getElementById('stationIndicator');
+      if (ind) ind.textContent = 'Station ' + target + ' von 4';
+      var prev = document.getElementById('btn-prev');
+      var next = document.getElementById('btn-next');
+      if (prev) prev.disabled = (target === 1);
+      if (next) {
+        next.disabled = (target === 4);
+        next.textContent = (target === 4) ? 'Fertig ✓' : 'Weiter →';
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+  </script>
+
+  <!-- =======================================================================
+       SCRIPT 2: STATION 1 – CHECKLISTE & INTERAKTIVER SVG-SCHALTPLAN
+       ======================================================================= -->
+  <script>
+    (function () {
+      try {
+        var boxes = document.querySelectorAll('#partsChecklist input[type="checkbox"]');
+        var prog = document.getElementById('checklistProgress');
+        var stat = document.getElementById('checklistStatus');
+        function updateList() {
+          var c = 0;
+          for (var i = 0; i < boxes.length; i++) if (boxes[i].checked) c++;
+          if (prog) prog.style.width = Math.round((c / boxes.length) * 100) + '%';
+          if (stat) {
+            stat.textContent = c + ' von ' + boxes.length + ' Teilen abgehakt' + (c === boxes.length ? ' – bereit! 🚀' : '');
+            stat.style.color = (c === boxes.length) ? '#4ade80' : '#94a3b8';
+          }
+        }
+        for (var i = 0; i < boxes.length; i++) boxes[i].addEventListener('change', updateList);
+
+        var fingerBtn = document.getElementById('toggleFingerBtn');
+        var capBtn = document.getElementById('toggleCapBtn');
+        var potiSlider = document.getElementById('potiSlider');
+        var potiVal = document.getElementById('potiVal');
+        var estFreqVal = document.getElementById('estFreqVal');
+        var pill = document.getElementById('circuitStatusPill');
+        var dotsGrp = document.getElementById('currentDots');
+        var flowMainLine = document.getElementById('flowMainLine');
+        var flowBaseLine = document.getElementById('flowBaseLine');
+        var fingerG = document.getElementById('fingerGraphic');
+        var trRing = document.getElementById('transistorRing');
+        var trTxt = document.getElementById('transistorStateText');
+        var magF = document.getElementById('magField');
+        var spkCone = document.getElementById('svgSpeakerCone');
+        var spkWaves = document.getElementById('svgSoundWaves');
+        var optCap = document.getElementById('optCapGroup');
+        var mainDots = document.querySelectorAll('.dot-main');
+        var baseDots = document.querySelectorAll('.dot-base');
+        var spkDots = document.querySelectorAll('.dot-spk');
+
+        var fingerOn = false, capOn = false, potiOhms = 4500, ph = 0, dashOff = 0;
+        var pMain = [[80,120],[80,55],[725,55],[725,215],[490,215],[490,75],[440,75],[440,245],[555,245],[555,370],[80,370],[80,220]];
+        var pBase = [[270,55],[270,290],[530,290]];
+        var pSpk = [[130,55],[130,320],[510,320],[510,290]];
+
+        function ptOnPath(pts, t) {
+          var tot = 0, segs = [];
+          for (var i = 0; i < pts.length - 1; i++) {
+            var l = Math.hypot(pts[i+1][0] - pts[i][0], pts[i+1][1] - pts[i][1]);
+            segs.push(l); tot += l;
+          }
+          var d = ((t % 1) + 1) % 1 * tot;
+          for (var j = 0; j < segs.length; j++) {
+            if (d <= segs[j] || j === segs.length - 1) {
+              var f = segs[j] ? d / segs[j] : 0;
+              return [pts[j][0] + (pts[j+1][0] - pts[j][0]) * f, pts[j][1] + (pts[j+1][1] - pts[j][1]) * f];
+            }
+            d -= segs[j];
+          }
+          return pts[0];
+        }
+
+        // Grober Richtwert: f ~ 1 / (0,6 * R * C) mit C = 1 uF, R = 2,2 kOhm + Poti.
+        // Mit dem 220-nF-Schwingkreis bestimmt vor allem LC die Tonhöhe (angenommen ~450 Hz).
+        function calcFreq() {
+          var rc = Math.round(1 / (0.6 * (2200 + potiOhms) * 1e-6));
+          return capOn ? Math.round(0.8 * 450 + 0.2 * rc) : rc;
+        }
+
+        function updateUI() {
+          var f = calcFreq();
+          if (potiVal) potiVal.textContent = (potiOhms / 1000).toFixed(1).replace('.', ',') + ' kΩ';
+          if (estFreqVal) estFreqVal.textContent = '~' + f + ' Hz';
+          if (fingerBtn) {
+            fingerBtn.textContent = fingerOn ? '🔋 Batterie: AN' : '🔋 Batterie: AUS';
+            fingerBtn.classList.toggle('btn-active', fingerOn);
+            fingerBtn.classList.toggle('btn-primary', !fingerOn);
+          }
+          if (capBtn) {
+            capBtn.textContent = capOn ? '🎛️ 220 nF (Pin 9–10): AN' : '🎛️ 220 nF (Pin 9–10): AUS';
+            capBtn.classList.toggle('btn-amber', capOn);
+          }
+          if (optCap) optCap.setAttribute('opacity', capOn ? '1' : '0.28');
+          if (dotsGrp) dotsGrp.setAttribute('visibility', fingerOn ? 'visible' : 'hidden');
+          if (pill) {
+            pill.textContent = fingerOn ? ('● Schwingt (Richtwert ~' + f + ' Hz)') : '● Batterie aus';
+            pill.style.color = fingerOn ? '#4ade80' : '#94a3b8';
+            pill.style.borderColor = fingerOn ? '#4ade80' : '#334155';
+          }
+          if (!fingerOn) {
+            if (trRing) trRing.setAttribute('stroke', '#94a3b8');
+            if (trTxt) { trTxt.textContent = 'SPERRT'; trTxt.setAttribute('fill', '#94a3b8'); }
+            if (magF) magF.setAttribute('opacity', '0');
+            if (spkWaves) spkWaves.setAttribute('opacity', '0');
+            if (spkCone) spkCone.setAttribute('transform', 'translate(0,0)');
+          }
+        }
+
+        if (fingerBtn) fingerBtn.addEventListener('click', function () { fingerOn = !fingerOn; updateUI(); });
+        if (capBtn) capBtn.addEventListener('click', function () { capOn = !capOn; updateUI(); });
+        if (potiSlider) potiSlider.addEventListener('input', function () { potiOhms = parseInt(this.value, 10); updateUI(); });
+        updateUI();
+
+        function loop1() {
+          if (fingerOn) {
+            var spd = 0.004 + Math.min(1, calcFreq() / 760) * 0.015;
+            ph = (ph + spd) % 1;
+            dashOff -= spd * 240;
+            if (flowMainLine) flowMainLine.setAttribute('stroke-dashoffset', dashOff.toFixed(1));
+            if (flowBaseLine) flowBaseLine.setAttribute('stroke-dashoffset', (dashOff * 1.2).toFixed(1));
+
+            for (var i = 0; i < mainDots.length; i++) {
+              var pm = ptOnPath(pMain, ph + i / mainDots.length);
+              mainDots[i].setAttribute('cx', pm[0].toFixed(1));
+              mainDots[i].setAttribute('cy', pm[1].toFixed(1));
+            }
+            for (var j = 0; j < baseDots.length; j++) {
+              var pb = ptOnPath(pBase, ph * 1.2 + j / baseDots.length);
+              baseDots[j].setAttribute('cx', pb[0].toFixed(1));
+              baseDots[j].setAttribute('cy', pb[1].toFixed(1));
+            }
+            for (var k = 0; k < spkDots.length; k++) {
+              var ps = ptOnPath(pSpk, ph * 1.2 + 0.5);
+              spkDots[k].setAttribute('cx', ps[0].toFixed(1));
+              spkDots[k].setAttribute('cy', ps[1].toFixed(1));
+            }
+            var s = Math.sin(ph * Math.PI * 2);
+            var on = s > -0.2;
+            if (trRing) trRing.setAttribute('stroke', on ? '#4ade80' : '#f87171');
+            if (trTxt) { trTxt.textContent = on ? 'LEITET' : 'SPERRT'; trTxt.setAttribute('fill', on ? '#4ade80' : '#f87171'); }
+            if (magF) magF.setAttribute('opacity', (0.25 + 0.75 * Math.abs(s)).toFixed(2));
+            if (spkCone) spkCone.setAttribute('transform', 'translate(' + (s * 5).toFixed(1) + ',0)');
+            if (spkWaves) spkWaves.setAttribute('opacity', (0.3 + 0.7 * Math.abs(s)).toFixed(2));
+          }
+          requestAnimationFrame(loop1);
+        }
+        requestAnimationFrame(loop1);
+      } catch (err) {
+        console.error('Station 1 Fehler:', err);
+      }
+    })();
+  </script>
+
+  <!-- =======================================================================
+       SCRIPT 3: STATION 2 – 4-PHASEN-SPERRSCHWINGER-CANVAS
+       ======================================================================= -->
+  <script>
+    (function () {
+      try {
+        var cvs = document.getElementById('phaseCanvas');
+        var ctx = cvs ? cvs.getContext('2d') : null;
+        var prevB = document.getElementById('phasePrevBtn');
+        var playB = document.getElementById('phasePlayBtn');
+        var nextB = document.getElementById('phaseNextBtn');
+        var stepBtns = document.querySelectorAll('.phase-step-btn');
+        var cards = document.querySelectorAll('.phase-card');
+
+        var cur = 0, auto = false, timer = null, tick = 0;
+
+        function setPhase(idx) {
+          cur = ((idx % 4) + 4) % 4;
+          for (var i = 0; i < stepBtns.length; i++) {
+            stepBtns[i].classList.toggle('btn-active', parseInt(stepBtns[i].getAttribute('data-step'), 10) === cur);
+          }
+          for (var j = 0; j < cards.length; j++) {
+            cards[j].classList.toggle('active', parseInt(cards[j].getAttribute('data-phase'), 10) === cur);
+          }
+          draw();
+        }
+
+        function draw() {
+          if (!ctx || !cvs) return;
+          var W = cvs.width, H = cvs.height;
+          ctx.fillStyle = '#070d19';
+          ctx.fillRect(0, 0, W, H);
+
+          // Linker Bereich: Hardware-Schema
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(14, 14, 415, H - 28);
+
+          // Spule 2 (Pin 6-7)
+          ctx.fillStyle = (cur === 0 || cur === 1) ? '#4ade80' : '#475569';
+          ctx.fillRect(38, 66, 34, 96);
+          ctx.fillStyle = '#070d19';
+          ctx.font = 'bold 11px monospace';
+          ctx.fillText('6-7', 44, 118);
+
+          // Eisenkern + Magnetfeld
+          ctx.fillStyle = '#64748b';
+          ctx.fillRect(96, 58, 9, 112);
+          ctx.fillRect(112, 58, 9, 112);
+
+          ctx.save();
+          ctx.strokeStyle = (cur === 2) ? '#f87171' : '#38bdf8';
+          ctx.globalAlpha = [0.35, 0.95, 1.0, 0.2][cur];
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 4]);
+          for (var r = 1; r <= 3; r++) {
+            ctx.beginPath();
+            ctx.ellipse(109, 114, 20 + r * 13, 18 + r * 11, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          ctx.fillStyle = (cur === 2) ? '#f87171' : '#38bdf8';
+          ctx.font = 'bold 11px monospace';
+          ctx.fillText(cur === 2 ? 'SÄTTIGUNG!' : 'Magnetfeld', 76, 198);
+
+          // Spule 1 (Pin 9-10)
+          ctx.fillStyle = (cur === 1 || cur === 3) ? '#38bdf8' : '#475569';
+          ctx.fillRect(148, 66, 34, 96);
+          ctx.fillStyle = '#070d19';
+          ctx.font = 'bold 11px monospace';
+          ctx.fillText('9-10', 150, 118);
+
+          // Transistor
+          var trOn = (cur === 0 || cur === 1);
+          ctx.fillStyle = '#1e293b';
+          ctx.strokeStyle = trOn ? '#4ade80' : '#f87171';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(260, 114, 30, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = trOn ? '#4ade80' : '#f87171';
+          ctx.font = 'bold 11.5px monospace';
+          ctx.fillText(trOn ? 'LEITET' : 'SPERRT', 238, 118);
+
+          // 1 uF + Lautsprecher
+          var pulse = (cur === 3);
+          ctx.fillStyle = pulse ? '#fbbf24' : '#475569';
+          ctx.fillRect(322, 98, 6, 32);
+          ctx.fillRect(334, 98, 6, 32);
+          var sh = pulse ? Math.sin(tick * 0.4) * 5 + 5 : 0;
+          ctx.fillStyle = pulse ? 'rgba(251,191,36,0.28)' : '#1e293b';
+          ctx.strokeStyle = pulse ? '#fbbf24' : '#38bdf8';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(364 + sh, 98);
+          ctx.lineTo(394 + sh, 76);
+          ctx.lineTo(394 + sh, 152);
+          ctx.lineTo(364 + sh, 130);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          var txt = [
+            'Phase 1: Strom über Poti öffnet die Basis → Transistor startet.',
+            'Phase 2: Rückkopplung (Pin 6–7) schaltet Transistor voll durch!',
+            'Phase 3: Kern gesättigt → Basisstrom bricht ab → SPERRT!',
+            'Phase 4: Feld kollabiert → Elko hält Basis zu → Pause (RC)'
+          ];
+          ctx.fillStyle = '#f1f5f9';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.fillText(txt[cur], 24, H - 30);
+
+          // Rechter Bereich: Zackige Impulskurve
+          var gx = 446, gy = 14, gw = 300, gh = H - 28;
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(gx, gy, gw, gh);
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '11px monospace';
+          ctx.fillText('Impulskurve (Spannung)', gx + 10, gy + 22);
+          ctx.strokeStyle = '#1e293b';
+          ctx.beginPath();
+          ctx.moveTo(gx + 10, gy + 168);
+          ctx.lineTo(gx + gw - 10, gy + 168);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          for (var x = 0; x <= gw - 20; x++) {
+            var u = ((x / (gw - 20)) * 2) % 1;
+            var yv = (u < 0.25) ? (u / 0.25) * 0.35
+                   : (u < 0.55) ? 0.35 + ((u - 0.25) / 0.3) * 0.65
+                   : (u < 0.72) ? 1 - ((u - 0.55) / 0.17) * 1.45
+                   : -0.45 * (1 - (u - 0.72) / 0.28);
+            var px = gx + 10 + x;
+            var py = gy + 168 - yv * 90;
+            if (x === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+
+          var mx = gx + 10 + [0.12, 0.42, 0.62, 0.82][cur] * ((gw - 20) / 2);
+          ctx.strokeStyle = '#4ade80';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(mx, gy + 34);
+          ctx.lineTo(mx, gy + gh - 16);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#4ade80';
+          ctx.font = 'bold 11px monospace';
+          ctx.fillText('Phase ' + (cur + 1), mx + 5, gy + 48);
+        }
+
+        function stopAuto() {
+          auto = false;
+          if (timer) { clearInterval(timer); timer = null; }
+          if (playB) {
+            playB.textContent = '▶ Auto-Play: AUS';
+            playB.classList.remove('btn-active');
+            playB.classList.add('btn-primary');
+          }
+        }
+
+        if (playB) playB.addEventListener('click', function () {
+          if (auto) {
+            stopAuto();
+          } else {
+            auto = true;
+            playB.textContent = '⏸ Auto-Play: AN';
+            playB.classList.add('btn-active');
+            playB.classList.remove('btn-primary');
+            timer = setInterval(function () { setPhase(cur + 1); }, 1500);
+          }
+        });
+        if (prevB) prevB.addEventListener('click', function () { stopAuto(); setPhase(cur - 1); });
+        if (nextB) nextB.addEventListener('click', function () { stopAuto(); setPhase(cur + 1); });
+        for (var i = 0; i < stepBtns.length; i++) {
+          stepBtns[i].addEventListener('click', function () {
+            stopAuto();
+            setPhase(parseInt(this.getAttribute('data-step'), 10));
+          });
+        }
+        for (var j = 0; j < cards.length; j++) {
+          cards[j].addEventListener('click', function () {
+            stopAuto();
+            setPhase(parseInt(this.getAttribute('data-phase'), 10));
+          });
+        }
+
+        setPhase(0);
+        function loop2() {
+          tick++;
+          draw();
+          requestAnimationFrame(loop2);
+        }
+        requestAnimationFrame(loop2);
+      } catch (err) {
+        console.error('Station 2 Fehler:', err);
+      }
+    })();
+  </script>
+
+  <!-- =======================================================================
+       SCRIPT 4: STATION 3 – WSP L235 LAUTSPRECHER-ANIMATION, WEB-AUDIO & QUIZ
+       ======================================================================= -->
+  <script>
+    (function () {
+      try {
+        var cvs = document.getElementById('spk-canvas');
+        var ctx = cvs ? cvs.getContext('2d') : null;
+        var bOff = document.getElementById('spkModeOff');
+        var bPlus = document.getElementById('spkModeDcPlus');
+        var bMinus = document.getElementById('spkModeDcMinus');
+        var bAc = document.getElementById('spkModeAc');
+        var explainEl = document.getElementById('spkModeExplain');
+        var fSlider = document.getElementById('spkFreqSlider');
+        var fVal = document.getElementById('spkFreqVal');
+        var aBtn = document.getElementById('spkAudioBtn');
+
+        // Standardmäßig Wechselstrom (AC / Ton) aktiv!
+        var mode = 'ac';
+        var freq = 220;
+        var phase = 0;
+        var currentDisp = 0;
+
+        // Web-Audio Variablen
+        var aCtx = null, osc = null, gainNode = null, soundOn = false;
+
+        // Luftteilchen-Gitter rechts vor der Membran
+        var particles = [];
+        for (var row = 0; row < 8; row++) {
+          for (var col = 0; col < 22; col++) {
+            particles.push({
+              bx: 270 + col * 22,
+              by: 48 + row * 32,
+              highlight: (row === 3 && col === 6) || (row === 4 && col === 13)
+            });
+          }
+        }
+
+        var modeTexts = {
+          off: '<strong>Aus (0 V):</strong> Kein Strom fließt durch die Schwingspule. Es entsteht kein Elektromagnetfeld – die Membran des WSP L235 ruht entspannt in der Mitte. Kein Schall.',
+          dcPlus: '<strong>Strom + (+4,5 V DC):</strong> Gleichstrom fließt in Plus-Richtung. Die Schwingspule wird zum Elektromagneten und vom Permanentmagneten <strong>abgestoßen</strong> → die Membran springt deutlich nach <strong>RECHTS (vorne)</strong> („Plopp“).',
+          dcMinus: '<strong>Strom − (−4,5 V DC):</strong> Umgepolter Gleichstrom fließt rückwärts. Die Pole der Schwingspule drehen sich um, sie wird <strong>angezogen</strong> → die Membran zieht sich deutlich nach <strong>LINKS (hinten)</strong> ein („Plopp“).',
+          ac: '<strong>Wechselstrom (AC / Ton):</strong> Der Strom wechselt blitzschnell zwischen + und −. Die Schwingspule kehrt ständig ihre Magnetpole um, sodass die Membran rhythmisch vor- und zurückschwingt und sichtbare Luftdruck-Schallwellen (Verdichtungen &amp; Verdünnungen) nach rechts aussendet.'
+        };
+
+        function updateButtons() {
+          if (bOff) bOff.className = 'mode-btn' + (mode === 'off' ? ' active-off' : '');
+          if (bPlus) bPlus.className = 'mode-btn' + (mode === 'dcPlus' ? ' active-plus' : '');
+          if (bMinus) bMinus.className = 'mode-btn' + (mode === 'dcMinus' ? ' active-minus' : '');
+          if (bAc) bAc.className = 'mode-btn' + (mode === 'ac' ? ' active' : '');
+          if (explainEl && modeTexts[mode]) explainEl.innerHTML = modeTexts[mode];
+          if (fSlider) fSlider.disabled = (mode !== 'ac');
+        }
+
+        function setMode(m) {
+          mode = m;
+          updateButtons();
+          if (m !== 'ac' && soundOn) toggleAudio(false);
+        }
+
+        function toggleAudio(forceState) {
+          var turnOn = (typeof forceState === 'boolean') ? forceState : !soundOn;
+          if (turnOn) {
+            if (mode !== 'ac') setMode('ac');
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (!aCtx && AC) aCtx = new AC();
+            if (aCtx) {
+              if (aCtx.state === 'suspended') aCtx.resume();
+              osc = aCtx.createOscillator();
+              gainNode = aCtx.createGain();
+              osc.type = 'sawtooth';
+              osc.frequency.value = freq;
+              gainNode.gain.value = 0.08;
+              osc.connect(gainNode);
+              gainNode.connect(aCtx.destination);
+              osc.start();
+              soundOn = true;
+            }
+          } else {
+            if (osc) {
+              try { osc.stop(); osc.disconnect(); } catch (e) {}
+              osc = null;
+            }
+            soundOn = false;
+          }
+          if (aBtn) {
+            aBtn.textContent = soundOn ? '🔊 Testton (Web-Audio): AN' : '🔇 Testton (Web-Audio): AUS';
+            aBtn.classList.toggle('btn-active', soundOn);
+            aBtn.classList.toggle('btn-primary', !soundOn);
+          }
+        }
+
+        if (bOff) bOff.addEventListener('click', function () { setMode('off'); });
+        if (bPlus) bPlus.addEventListener('click', function () { setMode('dcPlus'); });
+        if (bMinus) bMinus.addEventListener('click', function () { setMode('dcMinus'); });
+        if (bAc) bAc.addEventListener('click', function () { setMode('ac'); });
+        if (aBtn) aBtn.addEventListener('click', function () { toggleAudio(); });
+        if (fSlider) fSlider.addEventListener('input', function () {
+          freq = parseInt(this.value, 10);
+          if (fVal) fVal.textContent = freq + ' Hz';
+          if (osc && aCtx) osc.frequency.setValueAtTime(freq, aCtx.currentTime);
+        });
+
+        function drawArrow(x, y, dir, color) {
+          ctx.save();
+          ctx.strokeStyle = color;
+          ctx.fillStyle = color;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + dir * 32, y);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(x + dir * 38, y);
+          ctx.lineTo(x + dir * 24, y - 8);
+          ctx.lineTo(x + dir * 24, y + 8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        function drawSpeaker() {
+          if (!ctx || !cvs) return;
+          var W = cvs.width;   // festes internes Koordinatensystem: 760
+          var H = cvs.height;  // festes internes Koordinatensystem: 320
+
+          ctx.fillStyle = '#070d19';
+          ctx.fillRect(0, 0, W, H);
+
+          // Ziel-Auslenkung berechnen
+          var targetDisp = 0;
+          if (mode === 'off') targetDisp = 0;
+          else if (mode === 'dcPlus') targetDisp = 24;
+          else if (mode === 'dcMinus') targetDisp = -22;
+          else if (mode === 'ac') targetDisp = Math.sin(phase) * 20;
+
+          // Sanfte Bewegung bei Moduswechsel, direkt bei AC
+          if (mode === 'ac') currentDisp = targetDisp;
+          else currentDisp += (targetDisp - currentDisp) * 0.2;
+
+          var cy = 162; // Vertikale Mitte
+
+          // 1. Feststehender Permanentmagnet mit Polkern (links)
+          ctx.fillStyle = '#1e293b';
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 2;
+          ctx.fillRect(24, 72, 74, 180);
+          ctx.strokeRect(24, 72, 74, 180);
+
+          // Nordpol (Rot) oben, Südpol (Blau) unten, Polkern Mitte
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(36, 82, 52, 36);
+          ctx.fillStyle = '#3b82f6';
+          ctx.fillRect(36, 206, 52, 36);
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(36, 144, 68, 36);
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 15px monospace';
+          ctx.fillText('N', 56, 106);
+          ctx.fillText('S', 56, 230);
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '10px monospace';
+          ctx.fillText('Polkern', 44, 166);
+
+          // 2. Bewegliche Schwingspule (Kupferwicklungen)
+          var coilX = 112 + currentDisp;
+          var coilActive = (mode !== 'off') && (Math.abs(currentDisp) > 1.5);
+          var isPlus = (mode === 'dcPlus') || (mode === 'ac' && currentDisp >= 0);
+
+          // Magnetfeld-Linien um die Spule bei Stromfluss
+          if (mode !== 'off') {
+            ctx.save();
+            ctx.strokeStyle = isPlus ? '#4ade80' : '#fb923c';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            ctx.ellipse(coilX + 18, cy, 32, 46, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Spulenkörper + Kupferwicklungen
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(coilX, cy - 30, 36, 60);
+          ctx.strokeStyle = (mode === 'off') ? '#b45309' : (isPlus ? '#fbbf24' : '#fb923c');
+          ctx.lineWidth = 3;
+          for (var w = 0; w < 6; w++) {
+            var wx = coilX + 5 + w * 5.2;
+            ctx.beginPath();
+            ctx.moveTo(wx, cy - 28);
+            ctx.lineTo(wx, cy + 28);
+            ctx.stroke();
+          }
+          ctx.strokeStyle = '#fef3c7';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(coilX, cy - 30, 36, 60);
+
+          // Magnetpole (N / S) der Spule je nach Stromrichtung
+          if (mode !== 'off') {
+            ctx.font = 'bold 12px monospace';
+            ctx.fillStyle = isPlus ? '#4ade80' : '#fb923c';
+            ctx.fillText(isPlus ? 'N' : 'S', coilX + 4, cy - 35);
+            ctx.fillText(isPlus ? 'S' : 'N', coilX + 24, cy - 35);
+          }
+
+          // 3. Konus-Membran (WSP L235)
+          var coneX = coilX + 36;
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(coneX, cy - 26);
+          ctx.lineTo(coneX + 70, 52);
+          ctx.lineTo(coneX + 70, 272);
+          ctx.lineTo(coneX, cy + 26);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Staubschutzkappe in der Mitte
+          ctx.beginPath();
+          ctx.arc(coneX + 4, cy, 18, -Math.PI / 2, Math.PI / 2);
+          ctx.fillStyle = '#1e293b';
+          ctx.fill();
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // 4. Kraftpfeile & Status-Kopfzeile
+          if (mode === 'dcPlus') {
+            drawArrow(coneX + 26, cy, 1, '#4ade80');
+            ctx.fillStyle = '#4ade80';
+            ctx.font = 'bold 13px monospace';
+            ctx.fillText('▶ Abstoßung (+4,5 V DC) – Membran drückt nach RECHTS', 20, 26);
+          } else if (mode === 'dcMinus') {
+            drawArrow(coneX + 62, cy, -1, '#fb923c');
+            ctx.fillStyle = '#fb923c';
+            ctx.font = 'bold 13px monospace';
+            ctx.fillText('◀ Anziehung (−4,5 V DC) – Membran zieht nach LINKS', 20, 26);
+          } else if (mode === 'off') {
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = 'bold 13px monospace';
+            ctx.fillText('⏹ Ruhelage (0 V) – kein Strom, keine Magnetkraft', 20, 26);
+          } else {
+            if (coilActive) {
+              drawArrow(isPlus ? coneX + 26 : coneX + 62, cy, isPlus ? 1 : -1, isPlus ? '#4ade80' : '#fb923c');
+            }
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = 'bold 13px monospace';
+            ctx.fillText('🌊 Wechselstrom (AC / Ton): ' + freq + ' Hz – Schallwellen breiten sich aus', 20, 26);
+          }
+
+          // 5. Luftteilchen & Schall-Druckwellen rechts vor der Membran
+          var kWave = 0.016 + (freq / 800) * 0.048;
+          for (var i = 0; i < particles.length; i++) {
+            var p = particles[i];
+            var dx = 0;
+            if (mode === 'ac') {
+              dx = Math.sin(phase - (p.bx - 270) * kWave) * 12;
+            } else if (mode === 'dcPlus' || mode === 'dcMinus') {
+              dx = currentDisp * 0.45 * Math.max(0, 1 - (p.bx - 270) / 240);
+            }
+            var px = p.bx + dx;
+            ctx.beginPath();
+            ctx.arc(px, p.by, p.highlight ? 5.5 : 3.2, 0, Math.PI * 2);
+            ctx.fillStyle = p.highlight ? '#f87171' : '#38bdf8';
+            ctx.fill();
+          }
+
+          // Beschriftungen unten
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '11px sans-serif';
+          ctx.fillText('Permanentmagnet', 18, 274);
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillText('Schwingspule', 110, 298);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillText('Membran (WSP L235)', 192, 298);
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillText('Luftteilchen (rot = schwingt nur lokal hin & her)', 340, 298);
+        }
+
+        // Mini-Quiz Logik
+        var quizItems = document.querySelectorAll('.quiz-item');
+        var scoreEl = document.getElementById('quizScoreText');
+        var score = 0;
+        for (var q = 0; q < quizItems.length; q++) {
+          (function (item) {
+            var correctIdx = parseInt(item.getAttribute('data-correct'), 10);
+            var explain = item.getAttribute('data-explain');
+            var opts = item.querySelectorAll('.quiz-opt');
+            var fb = item.querySelector('.quiz-fb');
+            var answered = false;
+
+            for (var o = 0; o < opts.length; o++) {
+              opts[o].addEventListener('click', function () {
+                if (answered) return;
+                answered = true;
+                var idx = parseInt(this.getAttribute('data-idx'), 10);
+                for (var k = 0; k < opts.length; k++) {
+                  opts[k].disabled = true;
+                  if (parseInt(opts[k].getAttribute('data-idx'), 10) === correctIdx) {
+                    opts[k].classList.add('correct');
+                  }
+                }
+                if (idx === correctIdx) {
+                  score++;
+                  if (fb) { fb.textContent = '✓ ' + explain; fb.style.color = '#4ade80'; }
+                } else {
+                  this.classList.add('wrong');
+                  if (fb) { fb.textContent = '✗ Nicht ganz! ' + explain; fb.style.color = '#f87171'; }
+                }
+                if (scoreEl) scoreEl.textContent = 'Punkte: ' + score + ' / ' + quizItems.length;
+              });
+            }
+          })(quizItems[q]);
+        }
+
+        // Initialisieren & Animations-Loop SOFORT starten
+        updateButtons();
+        function loop3() {
+          if (mode === 'ac') {
+            phase += 0.055 + (freq / 800) * 0.22;
+          }
+          drawSpeaker();
+          requestAnimationFrame(loop3);
+        }
+        requestAnimationFrame(loop3);
+      } catch (err) {
+        console.error('Station 3 Fehler:', err);
+      }
+    })();
+  </script>
+
+  <!-- =======================================================================
+       SCRIPT 5: STATION 4 – MINI-OSZILLOSKOP, FFT, ROHSIGNAL-MIKROFON
+       ======================================================================= -->
+  <script>
+    (function () {
+      try {
+        var scopeCvs = document.getElementById('scopeCanvas');
+        var scopeCtx = scopeCvs ? scopeCvs.getContext('2d') : null;
+        var fftCvs = document.getElementById('fftCanvas');
+        var fftCtx = fftCvs ? fftCvs.getContext('2d') : null;
+
+        var phyShell = document.getElementById('phyShell');
+        var rawBadge = document.getElementById('rawBadge');
+        var phyReadout = document.getElementById('phyReadout');
+        var scopeScaleLabel = document.getElementById('scopeScaleLabel');
+        var metricFreq = document.getElementById('metricFreq');
+        var metricPeriod = document.getElementById('metricPeriod');
+        var metricPeak = document.getElementById('metricPeak');
+        var metricZoom = document.getElementById('metricZoom');
+        var micStatusMsg = document.getElementById('micStatusMsg');
+
+        var micToggleBtn = document.getElementById('micToggleBtn');
+        var autoScaleBtn = document.getElementById('autoScaleBtn');
+        var freezeBtn = document.getElementById('freezeBtn');
+        var triggerBtn = document.getElementById('triggerBtn');
+        var simControlsBar = document.getElementById('simControlsBar');
+        var waveBtns = document.querySelectorAll('.phy-wave-btn');
+        var freqSlider = document.getElementById('phyFreqSlider');
+        var freqVal = document.getElementById('phyFreqVal');
+        var volSlider = document.getElementById('phyVolSlider');
+        var volVal = document.getElementById('phyVolVal');
+
+        // Zustandsvariablen
+        var MAX_AUTO_GAIN = 100.0;
+        var NOISE_GATE = 0.0008;
+        var SMOOTH_FACTOR = 0.15;
+
+        var autoScale = true;
+        var frozen = false;
+        var triggerOn = true;
+        var smoothGain = 1.0;
+
+        var simWave = 'sawtooth';
+        var simFreq = 440;
+        var simVol = 0.65;
+        var simPhase = 0;
+
+        // Mikrofon-Zustand
+        var micActive = false;
+        var micCtx = null;
+        var micStream = null;
+        var analyser = null;
+        var timeBuf = new Float32Array(2048);
+        var freqBuf = new Uint8Array(1024);
+
+        // Gefrorene Kopien
+        var frozenTime = new Float32Array(1024);
+        var frozenFreq = new Uint8Array(512);
+        var frozenGain = 1.0;
+        var frozenPeak = 0;
+        var frozenHz = 440;
+        var frozenPeakHz = 0;
+        var smoothF0 = 0;
+        var acCounter = 0, lastF0 = 0, f0 = 0;
+
+        // Grundton per normierter Autokorrelation (findet die Wiederholzeit der Kurve)
+        function detectFundamental(buf, sr) {
+          var n = buf.length;
+          var minLag = Math.floor(sr / 2000);
+          var maxLag = Math.min(Math.floor(sr / 50), Math.floor(n / 2));
+          var mean = 0;
+          for (var i = 0; i < n; i++) mean += buf[i];
+          mean /= n;
+          var x = new Float32Array(n);
+          for (var j = 0; j < n; j++) x[j] = buf[j] - mean;
+          var nsdf = new Float32Array(maxLag + 2);
+          for (var lag = minLag; lag <= maxLag + 1; lag++) {
+            var acf = 0, m = 0;
+            for (var k = 0; k < n - lag; k++) {
+              acf += x[k] * x[k + lag];
+              m += x[k] * x[k] + x[k + lag] * x[k + lag];
+            }
+            nsdf[lag] = m > 0 ? 2 * acf / m : 0;
+          }
+          var best = 0;
+          for (var l = minLag; l <= maxLag; l++) if (nsdf[l] > best) best = nsdf[l];
+          if (best < 0.5) return 0;
+          // erstes lokales Maximum, das nahe am besten Wert liegt (vermeidet Oktavfehler nach unten)
+          for (var t = minLag + 1; t <= maxLag; t++) {
+            if (nsdf[t] >= 0.85 * best && nsdf[t] >= nsdf[t - 1] && nsdf[t] >= nsdf[t + 1]) {
+              var a = nsdf[t - 1], b = nsdf[t], c = nsdf[t + 1];
+              var den = a - 2 * b + c;
+              var shift = den !== 0 ? 0.5 * (a - c) / den : 0;
+              return sr / (t + shift);
+            }
+          }
+          return 0;
+        }
+
+        function generateSimSample(u) {
+          var p = ((u % 1) + 1) % 1;
+          if (simWave === 'sine') return Math.sin(p * Math.PI * 2);
+          if (simWave === 'square') return p < 0.5 ? 0.9 : -0.9;
+          if (simWave === 'guitar') {
+            return 0.60 * Math.sin(p * Math.PI * 2)
+                 + 0.28 * Math.sin(p * Math.PI * 4 + 0.5)
+                 + 0.14 * Math.sin(p * Math.PI * 6 + 1.1)
+                 + 0.07 * Math.sin(p * Math.PI * 8);
+          }
+          // Sperrschwinger (spitze Zacken)
+          return (p < 0.18) ? (p / 0.18) * 1.0
+               : (p < 0.30) ? 1.0 - ((p - 0.18) / 0.12) * 1.55
+               : -0.55 * (1 - (p - 0.30) / 0.70);
+        }
+
+        function stopMic() {
+          micActive = false;
+          if (micStream) {
+            var tracks = micStream.getTracks();
+            for (var i = 0; i < tracks.length; i++) tracks[i].stop();
+            micStream = null;
+          }
+          if (micCtx) {
+            try { micCtx.close(); } catch (e) {}
+            micCtx = null;
+          }
+          analyser = null;
+          if (micToggleBtn) {
+            micToggleBtn.textContent = '🎤 Echtes Mikrofon nutzen';
+            micToggleBtn.classList.remove('btn-active');
+            micToggleBtn.classList.add('btn-primary');
+          }
+          if (rawBadge) rawBadge.style.display = 'none';
+          if (simControlsBar) simControlsBar.style.opacity = '1';
+          if (micStatusMsg) micStatusMsg.textContent = '';
+        }
+
+        function startMic() {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            if (micStatusMsg) micStatusMsg.textContent = '⚠️ Mikrofon-API nicht verfügbar. Die Seite muss über HTTPS (z. B. GitHub Pages) oder localhost geöffnet werden.';
+            return;
+          }
+          if (micStatusMsg) micStatusMsg.textContent = '⏳ Frage Mikrofon-Erlaubnis (Rohsignal) an...';
+          navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false
+            }
+          }).then(function (stream) {
+            micStream = stream;
+            var AC = window.AudioContext || window.webkitAudioContext;
+            micCtx = new AC();
+            var src = micCtx.createMediaStreamSource(stream);
+            analyser = micCtx.createAnalyser();
+            analyser.fftSize = 2048;
+            analyser.smoothingTimeConstant = 0.7;
+            src.connect(analyser);
+            timeBuf = new Float32Array(analyser.fftSize);
+            freqBuf = new Uint8Array(analyser.frequencyBinCount);
+            micActive = true;
+            if (micToggleBtn) {
+              micToggleBtn.textContent = '⏹️ Mikrofon stoppen (zur Simulation)';
+              micToggleBtn.classList.add('btn-active');
+              micToggleBtn.classList.remove('btn-primary');
+            }
+            if (rawBadge) rawBadge.style.display = 'inline-block';
+            if (simControlsBar) simControlsBar.style.opacity = '0.45';
+            if (micStatusMsg) micStatusMsg.textContent = '✓ Mikrofon aktiv: Rohsignal aktiv – Rauschunterdrückung aus';
+          }).catch(function (err) {
+            if (micStatusMsg) micStatusMsg.textContent = '⚠️ Mikrofon-Zugriff abgelehnt oder blockiert: ' + (err.message || err.name);
+            stopMic();
+          });
+        }
+
+        if (micToggleBtn) micToggleBtn.addEventListener('click', function () {
+          if (micActive) stopMic(); else startMic();
+        });
+
+        if (autoScaleBtn) autoScaleBtn.addEventListener('click', function () {
+          autoScale = !autoScale;
+          autoScaleBtn.textContent = autoScale ? '🔍 Auto-Scale (bis ×100): AN' : '🔍 Auto-Scale (bis ×100): AUS';
+          autoScaleBtn.classList.toggle('btn-active', autoScale);
+          if (scopeScaleLabel) scopeScaleLabel.textContent = autoScale ? 'Auto-Scale: AN (bis ×100)' : 'Auto-Scale: AUS (×1.0)';
+        });
+
+        if (freezeBtn) freezeBtn.addEventListener('click', function () {
+          frozen = !frozen;
+          if (phyShell) phyShell.classList.toggle('frozen', frozen);
+          freezeBtn.textContent = frozen ? '▶ Weiterlaufen (Freeze AUS)' : '❄️ Freeze / Einfrieren';
+          freezeBtn.classList.toggle('btn-cyan-on', frozen);
+        });
+
+        if (triggerBtn) triggerBtn.addEventListener('click', function () {
+          triggerOn = !triggerOn;
+          triggerBtn.textContent = triggerOn ? '🎯 Trigger: AN' : '🎯 Trigger: AUS';
+          triggerBtn.classList.toggle('btn-active', triggerOn);
+        });
+
+        for (var i = 0; i < waveBtns.length; i++) {
+          waveBtns[i].addEventListener('click', function () {
+            simWave = this.getAttribute('data-wave');
+            for (var k = 0; k < waveBtns.length; k++) waveBtns[k].classList.remove('btn-amber');
+            this.classList.add('btn-amber');
+          });
+        }
+        if (freqSlider) freqSlider.addEventListener('input', function () {
+          simFreq = parseInt(this.value, 10);
+          if (freqVal) freqVal.textContent = simFreq + ' Hz';
+        });
+        if (volSlider) volSlider.addEventListener('input', function () {
+          simVol = parseInt(this.value, 10) / 100;
+          if (volVal) volVal.textContent = this.value + ' %';
+        });
+
+        function drawScopeAndFFT() {
+          if (!scopeCtx || !fftCtx || !scopeCvs || !fftCvs) return;
+          var SW = scopeCvs.width, SH = scopeCvs.height;
+          var FW = fftCvs.width, FH = fftCvs.height;
+
+          var viewTime = frozenTime;
+          var viewFreq = frozenFreq;
+          var usedGain = frozenGain;
+          var peak = frozenPeak;
+          var domHz = frozenHz;
+          var sampleRate = (micActive && micCtx) ? micCtx.sampleRate : 44100;
+
+          if (!frozen) {
+            if (micActive && analyser) {
+              analyser.getFloatTimeDomainData(timeBuf);
+              analyser.getByteFrequencyData(freqBuf);
+
+              // Peak berechnen
+              peak = 0;
+              for (var i = 0; i < timeBuf.length; i++) {
+                var a = Math.abs(timeBuf[i]);
+                if (a > peak) peak = a;
+              }
+
+              // Trigger-Startpunkt (steigender Nulldurchgang)
+              var startIdx = 0;
+              if (triggerOn) {
+                for (var t = 1; t < timeBuf.length - 1024; t++) {
+                  if (timeBuf[t - 1] < 0 && timeBuf[t] >= 0) { startIdx = t; break; }
+                }
+              }
+              for (var s = 0; s < 1024; s++) {
+                frozenTime[s] = timeBuf[startIdx + s] || 0;
+              }
+
+              // Lautester FFT-Balken (ab 40 Hz, um Brummen/Gleichanteil zu ignorieren)
+              var binHz = sampleRate / analyser.fftSize;
+              var maxBin = 1, maxVal = 0;
+              var maxSearch = Math.min(freqBuf.length, Math.floor(4000 / binHz));
+              for (var b = Math.ceil(40 / binHz); b < maxSearch; b++) {
+                if (freqBuf[b] > maxVal) { maxVal = freqBuf[b]; maxBin = b; }
+              }
+              frozenPeakHz = (maxVal > 12) ? Math.round(maxBin * binHz) : 0;
+
+              // Grundton per Autokorrelation, leicht geglättet
+              acCounter = (acCounter + 1) % 4;
+              if (acCounter !== 0) { f0 = lastF0; } else { f0 = (peak >= NOISE_GATE) ? detectFundamental(timeBuf, sampleRate) : 0; lastF0 = f0; }
+              if (f0 > 0) {
+                smoothF0 = (smoothF0 > 0 && Math.abs(f0 - smoothF0) / smoothF0 < 0.08) ? smoothF0 + (f0 - smoothF0) * 0.3 : f0;
+                domHz = Math.round(smoothF0);
+              } else {
+                smoothF0 = 0;
+                domHz = 0;
+              }
+
+              for (var f = 0; f < 512; f++) frozenFreq[f] = freqBuf[f] || 0;
+            } else {
+              // Simulation berechnen
+              simPhase += 0.03;
+              peak = simVol;
+              domHz = simFreq;
+              frozenPeakHz = simFreq;
+              var dt = 1 / sampleRate;
+              var phOff = triggerOn ? 0 : simPhase;
+              for (var n = 0; n < 1024; n++) {
+                frozenTime[n] = generateSimSample(n * dt * simFreq + phOff) * simVol;
+              }
+              // Simulierte FFT-Balken (0 - 4000 Hz)
+              for (var k = 0; k < 512; k++) frozenFreq[k] = 0;
+              var harmonics = (simWave === 'sine') ? [1]
+                            : (simWave === 'square') ? [1, 0, 0.35, 0, 0.2, 0, 0.14]
+                            : (simWave === 'guitar') ? [1, 0.5, 0.26, 0.14, 0.08]
+                            : [1, 0.65, 0.45, 0.35, 0.25, 0.18, 0.12];
+              for (var h = 0; h < harmonics.length; h++) {
+                var fHz = simFreq * (h + 1);
+                if (fHz < 4000 && harmonics[h] > 0) {
+                  var idx = Math.round((fHz / 4000) * 511);
+                  var amp = Math.min(255, Math.round(harmonics[h] * simVol * 255));
+                  if (idx >= 0 && idx < 512) frozenFreq[idx] = amp;
+                  if (idx > 0) frozenFreq[idx - 1] = Math.max(frozenFreq[idx - 1], Math.round(amp * 0.5));
+                  if (idx < 511) frozenFreq[idx + 1] = Math.max(frozenFreq[idx + 1], Math.round(amp * 0.5));
+                }
+              }
+            }
+
+            // Auto-Scale bis x100 mit Noise-Gate & weicher Glättung
+            var targetGain = 1.0;
+            if (autoScale) {
+              if (peak >= NOISE_GATE) {
+                targetGain = Math.min(MAX_AUTO_GAIN, Math.max(1.0, 0.85 / peak));
+              } else {
+                targetGain = 1.0;
+              }
+            }
+            smoothGain += (targetGain - smoothGain) * SMOOTH_FACTOR;
+            usedGain = smoothGain;
+
+            frozenGain = usedGain;
+            frozenPeak = peak;
+            frozenHz = domHz;
+          }
+
+          // --- OSZILLOSKOP ZEICHNEN ---
+          scopeCtx.fillStyle = '#070d19';
+          scopeCtx.fillRect(0, 0, SW, SH);
+
+          // Gitter
+          scopeCtx.strokeStyle = '#1e293b';
+          scopeCtx.lineWidth = 1;
+          for (var gx = 0; gx <= SW; gx += 76) {
+            scopeCtx.beginPath(); scopeCtx.moveTo(gx, 0); scopeCtx.lineTo(gx, SH); scopeCtx.stroke();
+          }
+          for (var gy = 0; gy <= SH; gy += 46) {
+            scopeCtx.beginPath(); scopeCtx.moveTo(0, gy); scopeCtx.lineTo(SW, gy); scopeCtx.stroke();
+          }
+          // Nulllinie
+          scopeCtx.strokeStyle = '#334155';
+          scopeCtx.beginPath(); scopeCtx.moveTo(0, SH / 2); scopeCtx.lineTo(SW, SH / 2); scopeCtx.stroke();
+
+          // Kurve
+          scopeCtx.strokeStyle = frozen ? '#38bdf8' : '#4ade80';
+          scopeCtx.lineWidth = 2.4;
+          scopeCtx.beginPath();
+          for (var x = 0; x < 1024; x++) {
+            var sx = (x / 1023) * SW;
+            var val = Math.max(-1, Math.min(1, viewTime[x] * usedGain));
+            var sy = (SH / 2) - val * (SH * 0.45);
+            if (x === 0) scopeCtx.moveTo(sx, sy); else scopeCtx.lineTo(sx, sy);
+          }
+          scopeCtx.stroke();
+
+          // --- FFT-SPEKTRUM ZEICHNEN (0 - 4000 Hz) ---
+          fftCtx.fillStyle = '#070d19';
+          fftCtx.fillRect(0, 0, FW, FH);
+
+          fftCtx.strokeStyle = '#1e293b';
+          fftCtx.lineWidth = 1;
+          for (var fGrid = 0; fGrid <= 4; fGrid++) {
+            var fx = (fGrid / 4) * FW;
+            fftCtx.beginPath(); fftCtx.moveTo(fx, 0); fftCtx.lineTo(fx, FH - 20); fftCtx.stroke();
+            fftCtx.fillStyle = '#64748b';
+            fftCtx.font = '10px monospace';
+            fftCtx.fillText((fGrid * 1000) + ' Hz', Math.min(FW - 48, fx + 4), FH - 5);
+          }
+
+          var bars = 128;
+          var barW = FW / bars;
+          var maxBinIdx = (micActive && analyser)
+            ? Math.min(511, Math.floor(4000 / (sampleRate / analyser.fftSize)))
+            : 511;
+
+          for (var bIdx = 0; bIdx < bars; bIdx++) {
+            var srcBin = Math.floor((bIdx / bars) * maxBinIdx);
+            var endBin = Math.max(srcBin + 1, Math.floor(((bIdx + 1) / bars) * maxBinIdx));
+            var mv = 0;
+            for (var sb = srcBin; sb < endBin; sb++) if ((viewFreq[sb] || 0) > mv) mv = viewFreq[sb];
+            var mag = mv / 255;
+            var bh = mag * (FH - 28);
+            fftCtx.fillStyle = frozen ? '#38bdf8' : (mag > 0.65 ? '#fbbf24' : '#38bdf8');
+            fftCtx.fillRect(bIdx * barW, FH - 20 - bh, Math.max(2, barW - 1.5), bh);
+          }
+
+          // Obertonraster: gestrichelte Linien bei 1f, 2f, 3f ... (1f grün)
+          if (domHz > 0) {
+            fftCtx.save();
+            fftCtx.setLineDash([3, 4]);
+            fftCtx.font = '10px monospace';
+            for (var hN = 1; hN <= 8; hN++) {
+              var hz = domHz * hN;
+              if (hz >= 4000) break;
+              var hx = (hz / 4000) * FW;
+              fftCtx.strokeStyle = hN === 1 ? 'rgba(74,222,128,0.9)' : 'rgba(192,132,252,0.55)';
+              fftCtx.beginPath(); fftCtx.moveTo(hx, 4); fftCtx.lineTo(hx, FH - 20); fftCtx.stroke();
+              fftCtx.fillStyle = hN === 1 ? '#4ade80' : '#c084fc';
+              if (FW / 4000 * domHz > 22 || hN === 1) fftCtx.fillText(hN + 'f', hx + 3, 14);
+            }
+            fftCtx.restore();
+          }
+
+          // --- LIVE-MESSWERT-KACHELN AKTUALISIEREN ---
+          if (metricFreq) metricFreq.textContent = domHz > 0 ? (domHz + ' Hz') : '— Hz';
+          if (metricPeriod) metricPeriod.textContent = domHz > 0 ? ((1000 / domHz).toFixed(2).replace('.', ',') + ' ms') : '— ms';
+          if (metricPeak) metricPeak.textContent = Math.min(100, Math.round(peak * 100)) + ' %';
+          if (metricZoom) {
+            var pk = frozenPeakHz;
+            var ratio = (domHz > 0 && pk > 0) ? Math.round(pk / domHz) : 0;
+            metricZoom.textContent = pk > 0 ? (pk + ' Hz' + (ratio >= 2 && Math.abs(pk / domHz - ratio) < 0.12 ? ' (' + ratio + 'f)' : '')) : '—';
+          }
+          if (scopeScaleLabel) scopeScaleLabel.textContent = autoScale ? ('Auto-Scale: AN (×' + usedGain.toFixed(1) + ')') : 'Auto-Scale: AUS (×1.0)';
+          if (phyReadout) {
+            phyReadout.textContent = (micActive ? 'Live-Mikrofon' : 'Simulation') + ' • ' + (domHz > 0 ? domHz + ' Hz' : 'Stille');
+          }
+        }
+
+        function loop4() {
+          drawScopeAndFFT();
+          requestAnimationFrame(loop4);
+        }
+        requestAnimationFrame(loop4);
+      } catch (err) {
+        console.error('Station 4 Fehler:', err);
+      }
+    })();
+  </script>
+</body>
+</html>
